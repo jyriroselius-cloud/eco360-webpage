@@ -13,7 +13,7 @@ Manufacturing subcontractors and contract manufacturers supplying EU automotive 
 - Supplier material declarations: IEC 62474 and IPC-1752A import with official-schema validation (export not yet available)
 - Digital Product Passport data
 - GHG Scope 1/2/3 reporting from the same loaded data
-- Delivered as an API, a console, an embeddable product card, or an agent
+- Delivered as an API, a console, or an agent
 - PACT Conformant: WBCSD PACT Technical Specifications V3.0 data exchange, official conformance testing tool, November 2026
 
 ## Company
