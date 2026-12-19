@@ -1,5 +1,13 @@
 # Changelog — eco360-webpage
 
+## [2.2.1] — 2026-12-19
+
+### Blog claims rules approved
+
+- `content/claims-rules.json` marked approved (Jyri, 2026-12-19). One change: bare "REACH" is allowed in blog posts only (`blogOnlyRegulations`) and requires a source URL (`reach` rule; "REACH SVHC" is unaffected, "UK REACH" stays banned). The homepage rule in `compliance_copy.test.js` is unchanged: bare "REACH" is still banned there, and the drift guard checks that explicitly
+- Fixtures `reach-with-source` (passes) and `reach-without-source` (fails)
+- `redirects.test.js`: live guard that `/blog` and `/blog/<anything>` never redirect (200 or 404 only; `/blog` becomes 200 with the first approved post)
+
 ## [2.2.0] — 2026-12-19
 
 ### Blog engine, phase 1 (no automation, no posts)

@@ -25,7 +25,7 @@ function visibleLines(post) {
 export function checkPost(post, rules = loadRules()) {
   const v = [];
   const lines = visibleLines(post);
-  const approved = new Set(rules.approvedRegulations);
+  const approved = new Set([...rules.approvedRegulations, ...(rules.blogOnlyRegulations ?? [])]);
   const regRe = new RegExp(rules.regulationPattern, 'g');
   const bannedRe = new RegExp(`\\b(${rules.bannedWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
   const hasSource = (post.sources ?? []).length > 0;

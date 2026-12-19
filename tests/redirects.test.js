@@ -74,10 +74,19 @@ describe('301/308 redirects from Wix-era paths', () => {
     expect(r.location).toContain('/#lookup');
   });
 
-  // /blog is no longer a redirect (blog engine, phase 1): it is 404 until the first post is
-  // approved, then 200. A live test here would fail before the deploy that removes the
-  // redirect, so the config is checked offline in vercel-config.test.js and the live
-  // result (404 without a redirect) is the post-deploy acceptance check.
+  // /blog is its own section (blog engine): 404 until the first post is approved, then 200.
+  // It must never redirect. Do not assert 404 here.
+  it('/blog never redirects', async () => {
+    const r = await getRedirect('/blog');
+    expect(r.status === 200 || r.status === 404).toBe(true);
+    expect(r.location).toBeNull();
+  });
+
+  it('/blog/<anything> never redirects', async () => {
+    const r = await getRedirect('/blog/some-post');
+    expect(r.status === 200 || r.status === 404).toBe(true);
+    expect(r.location).toBeNull();
+  });
 
   it('/post/some-article → /', async () => {
     const r = await getRedirect('/post/some-article');

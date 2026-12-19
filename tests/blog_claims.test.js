@@ -22,6 +22,17 @@ describe('claims rules config', () => {
     for (const reg of rules.approvedRegulations) expect(src, `${reg} missing from compliance_copy.test.js`).toContain(`'${reg}'`);
     expect(rules.approvedRegulations).toHaveLength(7);
   });
+  it('bare REACH is a blog-only exception: allowed here, still banned on the homepage', () => {
+    expect(rules.blogOnlyRegulations).toEqual(['REACH']);
+    expect(rules.approvedRegulations).not.toContain('REACH');
+    const src = readFileSync(resolve(ROOT, 'tests/compliance_copy.test.js'), 'utf8');
+    expect(src).not.toContain("'REACH'"); // not in the homepage approved list
+    expect(rules.sourceRequired.map((r) => r.id)).toContain('reach'); // and it needs a source
+  });
+  it('rules are marked approved', () => {
+    expect(rules.approved_by).toBe('Jyri');
+    expect(rules.approved_on).toBe('2026-12-19');
+  });
   it('bans the agreed words', () => {
     expect(rules.bannedWords).toEqual(expect.arrayContaining(['certified', 'compliant with', 'approved', 'guaranteed']));
   });
@@ -45,22 +56,32 @@ describe('fixtures prove the mechanism', () => {
   it('draft fixture passes', () => {
     expect(checkPost(fixture('draft-post'), rules)).toEqual([]);
   });
+  it('REACH with a source passes', () => {
+    expect(checkPost(fixture('reach-with-source'), rules)).toEqual([]);
+  });
+  it('REACH without a source fails', () => {
+    const v = checkPost(fixture('reach-without-source'), rules);
+    expect(v.length).toBeGreaterThan(0);
+    expect(new Set(v.map((x) => x.rule))).toEqual(new Set(['source-required:reach']));
+    expect(v.every((x) => x.match === 'REACH')).toBe(true);
+  });
   it('breaker fixture fails on every rule it breaks, with line numbers', () => {
     const v = checkPost(fixture('claims-breaker'), rules);
     const ids = new Set(v.map((x) => x.rule));
-    expect(ids).toEqual(new Set(['banned-word', 'regulation-not-approved', 'source-required:percentage', 'source-required:co2-figure', 'source-required:regulatory-statement']));
+    expect(ids).toEqual(new Set(['banned-word', 'regulation-not-approved', 'source-required:reach', 'source-required:percentage', 'source-required:co2-figure', 'source-required:regulatory-statement']));
     expect(v.filter((x) => x.rule === 'banned-word').map((x) => x.match.toLowerCase()).sort()).toEqual(['certified', 'guaranteed']);
-    expect(v.filter((x) => x.rule === 'regulation-not-approved').map((x) => x.match).sort()).toEqual(['REACH', 'UK REACH']);
+    expect(v.filter((x) => x.rule === 'regulation-not-approved').map((x) => x.match).sort()).toEqual(['UK REACH']);
     expect(v.every((x) => x.line > 0)).toBe(true);
     expect(formatViolations(fixture('claims-breaker'), v)).toContain('claims-breaker.md:');
   });
 });
 
 describe('rule details', () => {
-  it('REACH SVHC is approved, bare REACH and UK REACH are not', () => {
+  it('REACH SVHC is approved; bare REACH needs a source; UK REACH stays banned', () => {
     expect(ruleIds(sample('We screen for REACH SVHC.'))).toEqual([]);
-    expect(ruleIds(sample('We screen for REACH.'))).toEqual(['regulation-not-approved']);
-    expect(ruleIds(sample('Rules in UK REACH.'))).toEqual(['regulation-not-approved']);
+    expect(ruleIds(sample('We screen for REACH.'))).toEqual(['source-required:reach']);
+    expect(ruleIds(sample('We screen for REACH.', ['https://example.com/s']))).toEqual([]);
+    expect(ruleIds(sample('Rules in UK REACH.', ['https://example.com/s']))).toEqual(['regulation-not-approved']);
   });
   it('banned words are matched as words, case-insensitively', () => {
     expect(ruleIds(sample('This is Certified.'))).toEqual(['banned-word']);
