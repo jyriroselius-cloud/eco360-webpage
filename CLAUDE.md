@@ -13,3 +13,10 @@ This repo is pushed directly to main (no branches or PRs by default).
 - Vercel's build runs `npm run test:build` (offline, incl. `vercel.json` config checks); a failing test blocks the deploy.
 - After every push to main, once the deploy is green, run `npm run test:live` against production and report the result.
 - `npm test` runs everything (offline + live) and stays the pre-push check.
+
+## Blog (phase 1, 19.12.2026)
+
+- Posts: `content/posts/<slug>.md`; generator `scripts/build-blog.mjs` runs first in `npm test` and `npm run test:build` and writes only `public/blog/` (gitignored) plus the marked blog block in `public/sitemap.xml` and `public/llms.txt`.
+- Only `status: approved` is published on main; never add a real post without Jyri's approval. Claims rules: `content/claims-rules.json` (proposal until Jyri approves).
+- `/blog` is 404 while no post is approved. Drafts render only on non-main preview branches.
+

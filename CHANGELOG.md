@@ -1,5 +1,18 @@
 # Changelog — eco360-webpage
 
+## [2.2.0] — 2026-12-19
+
+### Blog engine, phase 1 (no automation, no posts)
+
+- `scripts/build-blog.mjs` (+ `scripts/lib/`): `content/posts/<slug>.md` (front matter `title`, `slug`, `date`, `description` ≤160, `status` draft|approved, `sources`) → `public/blog/index.html`, `public/blog/<slug>.html`, `blog.css`, Atom `feed.xml` (20 newest). `public/blog/` is gitignored and generated at build; the run is idempotent (manifest `scripts/.blog-manifest.json`, also gitignored)
+- Runs first in `npm test` and `npm run test:build` (Vercel build). Dependencies (exact, dev): `marked` 18.4.2, `yaml` 2.9.1
+- Draft gate: only `status: approved` is rendered, listed, in the sitemap, feed or `llms.txt` — except on a Vercel preview of a branch other than `main` (or with `--drafts`), where drafts render with `noindex` and a banner, still never in sitemap, feed or `llms.txt`. Unset branch = main behaviour
+- No approved post = no `/blog` at all (404) and no sitemap/`llms.txt` change; with posts, a marked block (`<!-- blog:start/end -->`) is added to `public/sitemap.xml` (five existing URLs untouched) and a "Blog" section to `public/llms.txt`, generator-driven and removed again when no post is approved
+- Article JSON-LD on each post; author and publisher reference the existing Organization (`https://eco360.ai/#org`, legalName Eco360 Oy)
+- `vercel.json`: the two `/blog` redirects removed (`/post/:path*` and `/home` kept); `vercel-config.test.js` now expects 11 redirects; `redirects.test.js` drops the live `/blog` checks (offline check instead; live 404 verified after deploy)
+- `content/claims-rules.json` + `tests/blog_claims.test.js`: PROPOSED claims rules for posts (approved regulation names, banned words, source URL required for CO₂/emission figures, percentages and named regulations), awaiting Jyri's approval before the first real post
+- Tests on fixtures in `tests/fixtures/blog/` (`blog.test.js`, `blog_claims.test.js`); no real post added; `index.html`, other pages and inline styles untouched
+
 ## [2.1.12] — 2026-11-27
 
 ### Hero CTA order

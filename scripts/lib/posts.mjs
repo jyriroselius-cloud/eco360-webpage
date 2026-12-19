@@ -1,0 +1,114 @@
+// Loads and validates content/posts/*.md. Pure functions, no writes.
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import { marked, Marked } from 'marked';
+
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVED_SLUGS = new Set(['index', 'feed', 'blog']);
+const ALLOWED_KEYS = ['title', 'slug', 'date', 'description', 'status', 'sources'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+export const esc = (s) =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** ISO 8601 with an explicit zone; a bare date or a datetime without zone is read as UTC. */
+export function toIso(date) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return `${date}T00:00:00Z`;
+  if (/(Z|[+-]\d{2}:\d{2})$/.test(date)) return date;
+  return date.length === 16 ? `${date}:00Z` : `${date}Z`;
+}
+
+export function splitFrontMatter(raw) {
+  const m = raw.replace(/\r\n?/g, '\n').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  return m ? { yaml: m[1], body: m[2] } : null;
+}
+
+export function parsePost(raw, file) {
+  const errors = [];
+  const err = (msg) => errors.push(`${file}: ${msg}`);
+  const parts = splitFrontMatter(raw);
+  if (!parts) return { errors: [`${file}: missing front matter (--- block at the top)`] };
+  let data;
+  try {
+    data = parseYaml(parts.yaml);
+  } catch (e) {
+    return { errors: [`${file}: front matter is not valid YAML (${e.message.split('\n')[0]})`] };
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { errors: [`${file}: front matter must be a mapping`] };
+  for (const k of Object.keys(data)) if (!ALLOWED_KEYS.includes(k)) err(`unknown front matter key "${k}"`);
+  for (const k of ['title', 'slug', 'date', 'description', 'status']) {
+    if (data[k] === undefined || data[k] === null || String(data[k]).trim() === '') err(`missing ${k}`);
+  }
+  const title = String(data.title ?? '').trim();
+  const slug = String(data.slug ?? '').trim();
+  const date = String(data.date ?? '').trim();
+  const description = String(data.description ?? '').trim();
+  const status = String(data.status ?? '').trim();
+  if (slug && !SLUG_RE.test(slug)) err(`slug "${slug}" must be lowercase letters, digits and hyphens`);
+  if (slug && RESERVED_SLUGS.has(slug)) err(`slug "${slug}" is reserved`);
+  if (slug && basename(file, '.md') !== slug) err(`slug "${slug}" must match the file name`);
+  if (date && (!DATE_RE.test(date) || Number.isNaN(Date.parse(toIso(date))))) err(`date "${date}" is not a valid ISO date`);
+  if (description.length > 160) err(`description is ${description.length} characters (max 160)`);
+  if (status && !['draft', 'approved'].includes(status)) err(`status "${status}" must be draft or approved`);
+  let sources = data.sources ?? [];
+  if (!Array.isArray(sources)) {
+    err('sources must be a list of URLs');
+    sources = [];
+  }
+  for (const s of sources) {
+    let ok = typeof s === 'string';
+    if (ok) {
+      try {
+        ok = new URL(s).protocol === 'https:';
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) err(`source "${s}" is not an https URL`);
+  }
+  if (!parts.body.trim()) err('body is empty');
+  if (marked.lexer(parts.body).some((t) => t.type === 'heading' && t.depth === 1)) {
+    err('body must not contain a level-1 heading (the title is the h1); start at ##');
+  }
+  if (errors.length) return { errors };
+  return { post: { file, title, slug, date, description, status, sources: [...sources], body: parts.body } };
+}
+
+export function loadPosts(dir) {
+  if (!existsSync(dir)) return [];
+  const errors = [];
+  const posts = [];
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
+    const r = parsePost(readFileSync(join(dir, f), 'utf8'), f);
+    if (r.errors) errors.push(...r.errors);
+    else posts.push(r.post);
+  }
+  const seen = new Map();
+  for (const p of posts) {
+    if (seen.has(p.slug)) errors.push(`${p.file}: duplicate slug "${p.slug}" (also ${seen.get(p.slug)})`);
+    seen.set(p.slug, p.file);
+  }
+  if (errors.length) throw new Error(`Blog posts invalid:\n  ${errors.join('\n  ')}`);
+  return posts.sort((a, b) => Date.parse(toIso(b.date)) - Date.parse(toIso(a.date)) || a.slug.localeCompare(b.slug));
+}
+
+const safeUrl = (href) => /^(https?:\/\/|mailto:|\/|#)/i.test(href ?? '');
+const md = new Marked({
+  renderer: {
+    // Raw HTML in a post is shown as text, never executed.
+    html(token) {
+      return token.block ? `<p>${esc(token.text.trim())}</p>\n` : esc(token.text);
+    },
+    link({ href, title, tokens }) {
+      const inner = this.parser.parseInline(tokens);
+      if (!safeUrl(href)) return inner;
+      const ext = /^https?:\/\//i.test(href) ? ' rel="noopener"' : '';
+      return `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}${ext}>${inner}</a>`;
+    },
+    image({ href, text }) {
+      return safeUrl(href) && !href.startsWith('mailto:') ? `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy">` : esc(text);
+    },
+  },
+});
+export const renderMarkdown = (body) => md.parse(body);

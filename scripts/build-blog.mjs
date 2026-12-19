@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Blog generator. Runs at build time (npm run test:build / npm test), before the tests.
+//
+//   content/posts/<slug>.md  ->  public/blog/index.html, public/blog/<slug>.html,
+//                                public/blog/blog.css, public/blog/feed.xml
+//   plus: the blog block in public/sitemap.xml and public/llms.txt (between
+//   <!-- blog:start --> and <!-- blog:end -->; removed again when no post is approved).
+//
+// Draft gate: drafts are rendered only when drafts are allowed (--drafts, or a Vercel
+// preview build of a branch other than main). Everywhere else (main, production, local
+// default) only status: approved is rendered, listed, put in the sitemap or the feed.
+// No rendered post => no /blog index at all (404).
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadPosts } from './lib/posts.mjs';
+import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS } from './lib/render.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Drafts only on explicit request or on a Vercel preview of a non-main branch. */
+export function draftsAllowed({ flag = false, env = process.env } = {}) {
+  if (flag) return true;
+  if (env.VERCEL_ENV === 'production') return false;
+  const ref = env.VERCEL_GIT_COMMIT_REF;
+  return Boolean(ref) && ref !== 'main';
+}
+
+const stripBlock = (text) => text.replace(new RegExp(`[ \\t]*${MARKS.start}[\\s\\S]*?${MARKS.end}\\n?`), '');
+// llms.txt: the block is appended after one blank line, so that line goes with it.
+const stripLlms = (text) => text.replace(new RegExp(`\\n${MARKS.start}[\\s\\S]*?${MARKS.end}\\n?`), '');
+const writeIfChanged = (path, text) => {
+  if (!existsSync(path) || readFileSync(path, 'utf8') !== text) writeFileSync(path, text);
+};
+
+export function buildBlog({
+  postsDir = join(root, 'content/posts'),
+  publicDir = join(root, 'public'),
+  templatesDir = join(root, 'templates'),
+  manifestPath = join(root, 'scripts/.blog-manifest.json'),
+  includeDrafts = false,
+} = {}) {
+  const all = loadPosts(postsDir);
+  const approved = all.filter((p) => p.status === 'approved');
+  const rendered = includeDrafts ? all : approved;
+  const blogDir = join(publicDir, 'blog');
+
+  // 1. Remove what the previous run generated (only files listed in the manifest).
+  if (existsSync(manifestPath)) {
+    for (const rel of JSON.parse(readFileSync(manifestPath, 'utf8')).files ?? []) rmSync(join(publicDir, rel), { force: true });
+    rmSync(manifestPath, { force: true });
+  }
+  if (existsSync(blogDir) && readdirSync(blogDir).length === 0) rmdirSync(blogDir);
+
+  // 2. Reset sitemap.xml and llms.txt to their hand-written state.
+  const sitemapPath = join(publicDir, 'sitemap.xml');
+  const llmsPath = join(publicDir, 'llms.txt');
+  let sitemap = existsSync(sitemapPath) ? stripBlock(readFileSync(sitemapPath, 'utf8')) : null;
+  let llms = existsSync(llmsPath) ? stripLlms(readFileSync(llmsPath, 'utf8')) : null;
+
+  // 3. Write the new output.
+  const files = [];
+  if (rendered.length > 0) {
+    mkdirSync(blogDir, { recursive: true });
+    copyFileSync(join(templatesDir, 'blog.css'), join(blogDir, 'blog.css'));
+    writeFileSync(join(blogDir, 'index.html'), renderIndex(rendered));
+    files.push('blog/blog.css', 'blog/index.html');
+    for (const p of rendered) {
+      writeFileSync(join(blogDir, `${p.slug}.html`), renderPost(p));
+      files.push(`blog/${p.slug}.html`);
+    }
+  }
+  if (approved.length > 0) {
+    writeFileSync(join(blogDir, 'feed.xml'), renderFeed(approved));
+    files.push('blog/feed.xml');
+    if (sitemap !== null) sitemap = sitemap.replace(/\n<\/urlset>/, `\n${sitemapBlock(approved)}\n</urlset>`);
+    if (llms !== null) llms = `${llms.replace(/\n*$/, '\n')}\n${llmsBlock(approved)}`;
+  }
+  if (sitemap !== null) writeIfChanged(sitemapPath, sitemap);
+  if (llms !== null) writeIfChanged(llmsPath, llms);
+
+  if (files.length) {
+    mkdirSync(dirname(manifestPath), { recursive: true });
+    writeFileSync(manifestPath, `${JSON.stringify({ files }, null, 2)}\n`);
+  }
+  return { posts: all.length, approved: approved.length, rendered: rendered.length, files };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const drafts = draftsAllowed({ flag: process.argv.includes('--drafts') });
+  const r = buildBlog({ includeDrafts: drafts });
+  console.log(
+    `blog: ${r.posts} post(s), ${r.approved} approved, ${r.rendered} rendered ` +
+      `(drafts ${drafts ? 'allowed' : 'blocked'}; ref=${process.env.VERCEL_GIT_COMMIT_REF ?? 'local'}) -> ${r.files.length ? r.files.join(', ') : 'no /blog output'}`,
+  );
+}

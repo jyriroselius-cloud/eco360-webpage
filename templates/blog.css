@@ -1,0 +1,35 @@
+:root{--bg:#09090b;--fg:#f4f4f5;--dim:#a1a1aa;--line:#27272a;--accent:#34d399;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);line-height:1.65;padding:0 16px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:720px;margin:0 auto;padding:64px 0 96px}
+.top{display:flex;justify-content:space-between;gap:16px;margin-bottom:48px;font-size:13px}
+.top a{color:var(--dim)}
+h1{font-size:28px;font-weight:700;line-height:1.25;margin-bottom:8px}
+h2{font-size:19px;font-weight:600;margin-top:40px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16px;font-weight:600;margin-top:28px;margin-bottom:8px}
+p,li{color:#d4d4d8}
+p{margin-bottom:14px}
+ul,ol{margin:0 0 14px 22px}
+li{margin-bottom:6px}
+blockquote{border-left:3px solid var(--line);padding-left:16px;margin:0 0 14px;color:var(--dim)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:#18181b;padding:1px 5px;border-radius:4px}
+pre{background:#18181b;border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin-bottom:14px}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;margin-bottom:14px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;color:#d4d4d8;font-size:15px}
+img{max-width:100%;height:auto}
+.meta{font-size:13px;color:var(--dim);margin-bottom:24px}
+.lede{font-size:17px;color:#e4e4e7;margin-bottom:28px}
+.draft-banner{border:1px solid #f59e0b;color:#fbbf24;border-radius:6px;padding:8px 12px;font-size:13px;margin-bottom:24px}
+.draft-tag{font-size:12px;color:#fbbf24;border:1px solid #f59e0b;border-radius:4px;padding:0 6px;margin-left:8px}
+.sources{margin-top:40px}
+.cta{margin-top:40px;border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.cta p{margin-bottom:0}
+.posts{list-style:none;margin:0;border-top:1px solid var(--line)}
+.posts li{border-bottom:1px solid var(--line);padding:18px 0;margin:0}
+.posts h2{font-size:18px;border:0;margin:0 0 4px;padding:0}
+.posts p{margin:4px 0 0}
+footer{margin-top:64px;font-size:13px;color:var(--dim)}
+footer a{color:var(--dim)}

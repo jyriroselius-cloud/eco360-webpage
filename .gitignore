@@ -1,2 +1,4 @@
 .vercel
 node_modules/
+public/blog/
+scripts/.blog-manifest.json

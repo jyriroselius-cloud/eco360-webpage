@@ -51,14 +51,12 @@ const REDIRECTS = [
   ['/pricing', '/#contact'],
   ['/co2-tools', '/#lookup'],
   ['/co2tools', '/#lookup'],
-  ['/blog', '/'],
-  ['/blog/:path*', '/'],
   ['/post/:path*', '/'],
   ['/home', '/'],
 ];
 
 describe('vercel.json redirects (offline)', () => {
-  it('has exactly the 13 expected redirects', () => {
+  it('has exactly the 11 expected redirects', () => {
     expect(cfg.redirects).toHaveLength(REDIRECTS.length);
   });
   for (const [source, destination] of REDIRECTS) {
@@ -66,6 +64,10 @@ describe('vercel.json redirects (offline)', () => {
       expect(cfg.redirects.find((r) => r.source === source)).toMatchObject({ destination, permanent: true });
     });
   }
+  it('/blog is not a redirect (own section, 404 until a post is approved)', () => {
+    expect(cfg.redirects.find((r) => r.source === '/blog')).toBeUndefined();
+    expect(cfg.redirects.find((r) => r.source === '/blog/:path*')).toBeUndefined();
+  });
   it('/about is not a redirect (own page)', () => {
     expect(cfg.redirects.find((r) => r.source === '/about')).toBeUndefined();
   });

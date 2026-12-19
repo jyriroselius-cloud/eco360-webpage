@@ -1,0 +1,32 @@
+{
+  "_note": "PROPOSAL, awaiting Jyri's approval before the first real post. Read by tests/blog_claims.test.js. approvedRegulations mirrors the ASSESSED + NOT_APPLICABLE_EEA + EU_FRAMEWORKS lists in tests/compliance_copy.test.js (a test keeps them in step).",
+  "approvedRegulations": ["PFAS", "REACH SVHC", "RoHS", "TSCA", "Prop 65", "SCIP", "WEEE"],
+  "regulationPattern": "\\b(UK REACH|REACH SVHC|RoHS|PFAS|POPs|REACH|TSCA|Prop\\s65|WEEE|SCIP)\\b",
+  "bannedWords": ["certified", "compliant with", "approved", "guaranteed"],
+  "sourceRequired": [
+    {
+      "id": "co2-figure",
+      "description": "A CO2 / CO2e figure",
+      "pattern": "\\d[\\d.,]*\\s?(?:kg|g|t|kt|Mt|tonnes?|tons?)?\\s?CO(?:₂|2)(?:e|-?eq)?\\b",
+      "flags": "i"
+    },
+    {
+      "id": "emission-figure",
+      "description": "An emissions figure in mass units",
+      "pattern": "\\d[\\d.,]*\\s?(?:kg|kt|Mt|tonnes?|tons?|t)\\s+(?:of\\s+)?(?:greenhouse gas|GHG|emissions?)",
+      "flags": "i"
+    },
+    {
+      "id": "percentage",
+      "description": "A percentage",
+      "pattern": "\\d[\\d.,]*\\s?(?:%|per\\s?cent|percent)",
+      "flags": "i"
+    },
+    {
+      "id": "regulatory-statement",
+      "description": "A named regulation or law",
+      "pattern": "\\b(?:Omnibus|CSRD|ESPR|EmpCo|Battery Regulation|PPWR|CSDDD|CBAM|Ecodesign for Sustainable Products Regulation)\\b|\\b(?:Regulation|Directive) \\(EU\\) \\d{4}/\\d+",
+      "flags": ""
+    }
+  ]
+}

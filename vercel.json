@@ -49,8 +49,6 @@
     { "source": "/pricing",           "destination": "/#contact",   "permanent": true },
     { "source": "/co2-tools",         "destination": "/#lookup",    "permanent": true },
     { "source": "/co2tools",          "destination": "/#lookup",    "permanent": true },
-    { "source": "/blog",              "destination": "/",           "permanent": true },
-    { "source": "/blog/:path*",       "destination": "/",           "permanent": true },
     { "source": "/post/:path*",       "destination": "/",           "permanent": true },
     { "source": "/home",              "destination": "/",           "permanent": true }
   ]
