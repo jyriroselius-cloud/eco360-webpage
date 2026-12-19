@@ -1,5 +1,16 @@
 # Changelog — eco360-webpage
 
+## [2.3.0] — 2026-12-19
+
+### The page leads with the BoM flow; widget removed (Jyri, 19.12.2026)
+
+- Sections below the hero reordered (moved as they were, no new claims): stats strip, Send us the file, Every article against the list in force, No number without a tier, Unsubstantiated green claims, The registry is live, Scope 1/2/3, Ask the database (device lookup), Same device different country, The true cost of invisible emissions, Team, Contact
+- Hero lede, third sentence: "Substance screening, part-level CO₂ and digital product passports — with a confidence tier on every figure." (reordered only)
+- Removed the "Add a live CO₂ card to any product page" widget section (`#widget`), its nav-menu and footer links, the "Public per-product page and embeddable widget" phrase and "product card" / "compliance status" wording in the API card (heading now "API · agent"), and the "embeddable product card" line in `llms.txt`. The section was static markup: no widget script, asset or CSS existed to remove (the shared `.dcard`/`.drow`/`.bomlist` styles are used by the device lookup and BoM sections and stay)
+- API and DPP payload descriptions kept (GS1 Digital Link, EN-aligned DPP payload; PACT line)
+- New `tests/page_order.test.js`: section order, lookup anchors, hero lede, no widget; no existing test asserted the old order or the widget
+- No POPs wording changed (see PR description)
+
 ## [2.2.1] — 2026-12-19
 
 ### Blog claims rules approved

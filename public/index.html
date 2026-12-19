@@ -750,7 +750,6 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
         <a role="menuitem" href="#platform">Data API &amp; surfaces</a>
         <a role="menuitem" href="#calc">Calculators</a>
         <a role="menuitem" href="#ghg">GHG reporting</a>
-        <a role="menuitem" href="#widget">Shopfront widget</a>
         <a role="menuitem" href="#empco">Compliance radar</a>
       </span>
     </span>
@@ -796,7 +795,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     <p class="vh-lede" id="vhLede">
       <span>ECO360 is the compliance and carbon data layer for physical products.</span>
       <span>For subcontractors supplying EU automotive and electronics OEMs: part-level IMDS, REACH SVHC, RoHS and PCF data, without the manual work.</span>
-      <span>Product-level CO₂, substance screening and digital product passports — with a confidence tier on every figure.</span>
+      <span>Substance screening, part-level CO₂ and digital product passports — with a confidence tier on every figure.</span>
     </p>
     <div class="vh-actions" id="vhActions">
       <a class="vh-cta" href="#contact">Book a demo
@@ -833,96 +832,77 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 
 
 
-<!-- ================= COMPLIANCE RADAR (replaces the expired EmpCo countdown) ================= -->
-<section id="empco">
-  <div class="empco-band">
-    <div class="wrap">
-      <div class="empco-grid">
-        <div class="rv">
-          <span class="eyebrow t">Directive (EU) 2024/825 — in force since 27 September 2026</span>
-          <h2 style="font-size:clamp(28px,3.4vw,46px);margin:16px 0 14px">Unsubstantiated green claims<br>are now <span class="gr">illegal</span>.</h2>
-          <p class="lede" style="font-size:16.5px">Enforcement is no longer a date on the horizon — it is the operating environment. Digital claims got no grace period anywhere in the EU. The cheapest way to comply is to say nothing. The better way is to say it with proof. ECO360 generates the claim <b style="color:var(--white)">and</b> its substantiation page.</p>
-          <div class="lawchips">
-            <span class="lawchip live">EmpCo in force · <b id="empDays">—</b> days</span>
-            <!-- VERIFY before publishing: HE 47/2026 status (was pending in Parliament 07/2026) -->
-            <span class="lawchip">FI transition, physical labelling only → 27 Mar 2027</span>
-          </div>
-        </div>
-        <div class="rv d2">
-          <div class="nextlaw">
-            <span class="nl-eyebrow">Next EU deadline</span>
-            <b id="nlName">—</b>
-            <span class="nl-law" id="nlLaw">—</span>
-            <div class="count" role="timer" aria-label="Time to the next EU compliance deadline" id="nlCount">
-              <div class="cell"><b id="cd-d">—</b><span>days</span></div>
-              <div class="cell"><b id="cd-h">—</b><span>hours</span></div>
-              <div class="cell"><b id="cd-m">—</b><span>min</span></div>
-              <div class="cell"><b id="cd-s">—</b><span>sec</span></div>
-            </div>
-          </div>
-        </div>
+<!-- ================= THREE SURFACES ================= -->
+<section id="platform" style="padding-top:40px">
+  <div class="wrap">
+    <div class="sechead rv">
+      <span class="eyebrow t">Three ways to start · one engine</span>
+      <h2>Send us the file.<br>Get a <span class="gr">workbook</span> back.</h2>
+    </div>
+    <div class="surfaces">
+      <!-- Copy synced verbatim from the published site 12.10.2026 (THREE WAYS TO START). -->
+      <div class="surf rv">
+        <span class="badge">Start here</span>
+        <h3>Send us the file</h3>
+        <p>You integrate nothing to get the first answer. Your file in the shape it left your ERP — no template, no re-keying, no supplier campaign. 12,357 rows by 53 columns is a normal size.</p>
+        <ul>
+          <li>Back: one Excel. Seven sheets, 71 columns, identical for every customer and every run.</li>
+          <li>Every row names the route that decided it — HS code, cache, keyword rule or model. The route is the confidence.</li>
+          <li>What we cannot answer prints "Not reported" with the reason and what to ask the supplier. Nothing is silently dropped.</li>
+          <li>Run it again next quarter: the diff sheet says what changed and why — factor set, mass source, classification, profile, rule.</li>
+          <li>Your file is kept 12 months, the workbook 6 years, in private storage behind links that expire in five minutes.</li>
+        </ul>
       </div>
-      <div class="radar rv d3">
-        <div class="radar-rail"><i id="radarFill"></i></div>
-        <div class="radar-stops" id="radarStops"></div>
-        <p class="empco-date" style="text-align:center;margin-top:30px">The radar advances on its own — when one deadline passes, the countdown locks onto the next. Dates marked ~ are indicative, from the ESPR working plan.</p>
+      <div class="surf rv d1">
+        <span class="badge">For your team</span>
+        <h3>Console</h3>
+        <p>The same engine, driven by you. Upload the catalogue as it is, match it against the global database, and build the GHG report with year-on-year comparison.</p>
+        <ul>
+          <li>18 built-in inventory analyses</li>
+          <li>AI-assisted matching and gap-filling</li>
+          <li>GHG Protocol grid → CSV, PDF, print</li>
+        </ul>
+      </div>
+      <div class="surf rv d2">
+        <span class="badge">Build on it</span>
+        <h3>API · agent</h3>
+        <p>When the answer has to live inside your own product. Model-level carbon, minerals and WEEE data as JSON, a DPP payload, and an agent over the same API the console calls.</p>
+        <ul>
+          <li>Tier, source and uncertainty on every field; substantiation URL in every comparative response</li>
+          <li>GS1 Digital Link, EN-aligned DPP payload</li>
+          <li>Agent: natural-language queries, and alerts when the data moves underneath you — a retired factor, a superseded substance list, a lost EPREL match</li>
+          <li class="pact"><a href="https://www.carbon-transparency.org/solutions/eco360-platform" rel="noopener" aria-label="ECO360 in the PACT conformant solutions catalog"><img src="/badges/pact-conformant.png" width="96" height="101" alt="PACT conformant — Partnership for Carbon Transparency" loading="lazy"></a><span>PACT Conformant — product footprints exchanged in the WBCSD PACT Technical Specifications V3.0 format, verified with PACT's official conformance testing tool (November 2026)</span></li>
+        </ul>
+        <p style="margin-top:18px;font-size:14px;color:var(--dim)">The agent is available to design partners. <a href="#contact" style="color:var(--teal)">Talk to us →</a></p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ================= PROBLEM ================= -->
-<section id="problem">
+<!-- ================= BOM SCREENING ================= -->
+<section id="bom" style="padding-top:40px">
   <div class="wrap">
     <div class="sechead rv">
-      <span class="eyebrow">The problem</span>
-      <h2>The true cost of<br><span class="gr">invisible</span> emissions.</h2>
-      <p class="lede">Sustainability reporting absorbs a six-figure budget every year — most of it spent chasing data that already exists somewhere else.</p>
+      <span class="eyebrow t">Substance compliance</span>
+      <h2>Every article,<br>against the <span class="gr">list in force</span>.</h2>
+      <p class="lede">No onboarding project, no supplier campaign, no template. The BoM engine reads your bill of materials in whatever shape it left your ERP — then assesses every article for PFAS, REACH SVHC and RoHS. TSCA and Prop 65 are in scope; for EEA-market products they return not_applicable.</p>
     </div>
-    <div class="pains">
-      <div class="pain rv"><div class="ico">€</div><h3>High cost</h3><p>Consultants, audits and manual data collection — a recurring six-figure line item.</p></div>
-      <div class="pain rv d1"><div class="ico">⇄</div><h3>Data chaos</h3><p>Product data in one silo, emission factors in another, supplier evidence in email.</p></div>
-      <div class="pain rv d2"><div class="ico">✎</div><h3>Manual &amp; complex</h3><p>Spreadsheets that break the moment a regulation, a factor or a product changes.</p></div>
-      <div class="pain rv d3"><div class="ico">⧗</div><h3>Slow to act</h3><p>By the time the report is finished, the decisions it should have informed are already made.</p></div>
-    </div>
-    <div class="bigcost rv">
-      <div class="costcol">
-        <span class="tag">Before — manual reporting</span>
-        <b>100%</b>
-        <p>A recurring six-figure line item in external consultants, data collection and one-off calculations that expire the day they are delivered.</p>
+    <div class="bomgrid">
+      <div class="rv">
+        <ul class="bomlist">
+          <li><b>Per-article screening, tree-walked.</b> Thresholds are applied at the smallest article level — the interpretation confirmed by EU case law, implemented rather than just cited.</li>
+          <li><b>Identifier validation first.</b> In one real customer file, 27% of CAS numbers failed their own check digit. We validate before we screen — garbage in is caught, not propagated.</li>
+          <li><b>SVHC double-check.</b> Your screening result is cross-referenced against suppliers' own legally mandated SCIP notifications. A conflict raises a flag no manual process would catch.</li>
+          <li><b>Dated list snapshots.</b> Every screening records the regulation list in force at the time — so when a substance is added, you can answer both "what just became reportable?" and "was what we shipped clear under the list that applied then?"</li>
+          <li><b>Supplier declarations in IEC 62474 and IPC-1752A</b> read and checked against the official schemas — an undeclared substance stays "not declared", never zero.</li>
+        </ul>
       </div>
-      <div class="costcol after">
-        <span class="tag">After — with ECO360</span>
-        <b>↓ significantly</b>
-        <p>Automated data layer, continuously updated — and every figure survives an audit. Estimate your saving below.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= LOOKUP DEMO ================= -->
-<section id="lookup">
-  <div class="wrap">
-    <div class="sechead rv">
-      <span class="eyebrow t">Live data · demo</span>
-      <h2>Ask the database<br>what a device <span class="gr">costs the planet</span>.</h2>
-      <p class="lede">Model-level embodied carbon as a queryable service — not a category average, not a calculator that asks you for a bill of materials first. No other commercial API does this.</p>
-    </div>
-    <div class="panel rv">
-      <div class="lk-grid">
-        <div>
-          <h3>Device lookup</h3>
-          <p style="font-size:14.5px;color:var(--dim);margin-top:8px">Pick a model and configuration. The resolver walks the cascade T1→T5 and returns the best evidence available — labelled as exactly what it is.</p>
-          <div class="lk-search">
-            <select id="devsel" aria-label="Choose a device"></select>
-            <button type="button" class="btn primary" id="devgo">Resolve</button>
-          </div>
-          <div class="demochips" id="devchips"></div>
-          <p class="demonote">Live data from the ECO360 Platform database — human-approved, sourced from manufacturer Product Environmental Reports.</p>
+      <div class="bomwin rv d1">
+        <div class="apibar"><i></i><i></i><i></i><span class="lbl">bom_screening — example_bom.xlsx · 1,847 articles</span></div>
+        <div class="bomrows" id="bomrows">
+          <div class="scanline" id="scanline"></div>
         </div>
-        <div class="dcard" id="dcard" aria-live="polite">
-          <!-- filled by JS -->
-        </div>
+        <div class="bomstats"><span><b id="bs-ok">0</b> clear</span><span><b id="bs-warn">0</b> review</span><span><b id="bs-crit">0</b> reportable</span><span style="margin-left:auto"><b id="bs-cas">0</b> invalid CAS caught</span></div>
       </div>
     </div>
   </div>
@@ -972,48 +952,125 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   </div>
 </section>
 
-<!-- ================= THREE SURFACES ================= -->
-<section id="platform" style="padding-top:40px">
+<!-- ================= COMPLIANCE RADAR (replaces the expired EmpCo countdown) ================= -->
+<section id="empco">
+  <div class="empco-band">
+    <div class="wrap">
+      <div class="empco-grid">
+        <div class="rv">
+          <span class="eyebrow t">Directive (EU) 2024/825 — in force since 27 September 2026</span>
+          <h2 style="font-size:clamp(28px,3.4vw,46px);margin:16px 0 14px">Unsubstantiated green claims<br>are now <span class="gr">illegal</span>.</h2>
+          <p class="lede" style="font-size:16.5px">Enforcement is no longer a date on the horizon — it is the operating environment. Digital claims got no grace period anywhere in the EU. The cheapest way to comply is to say nothing. The better way is to say it with proof. ECO360 generates the claim <b style="color:var(--white)">and</b> its substantiation page.</p>
+          <div class="lawchips">
+            <span class="lawchip live">EmpCo in force · <b id="empDays">—</b> days</span>
+            <!-- VERIFY before publishing: HE 47/2026 status (was pending in Parliament 07/2026) -->
+            <span class="lawchip">FI transition, physical labelling only → 27 Mar 2027</span>
+          </div>
+        </div>
+        <div class="rv d2">
+          <div class="nextlaw">
+            <span class="nl-eyebrow">Next EU deadline</span>
+            <b id="nlName">—</b>
+            <span class="nl-law" id="nlLaw">—</span>
+            <div class="count" role="timer" aria-label="Time to the next EU compliance deadline" id="nlCount">
+              <div class="cell"><b id="cd-d">—</b><span>days</span></div>
+              <div class="cell"><b id="cd-h">—</b><span>hours</span></div>
+              <div class="cell"><b id="cd-m">—</b><span>min</span></div>
+              <div class="cell"><b id="cd-s">—</b><span>sec</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="radar rv d3">
+        <div class="radar-rail"><i id="radarFill"></i></div>
+        <div class="radar-stops" id="radarStops"></div>
+        <p class="empco-date" style="text-align:center;margin-top:30px">The radar advances on its own — when one deadline passes, the countdown locks onto the next. Dates marked ~ are indicative, from the ESPR working plan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DPP ================= -->
+<section id="dpp" style="padding-top:40px">
+  <div class="wrap">
+    <div class="dppgrid">
+      <div class="rv">
+        <span class="eyebrow">Digital Product Passport</span>
+        <h2 style="margin-top:16px">The registry is live.<br>Be <span class="gr">years ahead</span> of the mandate.</h2>
+        <p class="lede" style="margin-top:18px">The EU DPP registry opened in July 2026 and the six harmonised EN standards are published. Passports for electronics become mandatory later — but the companies issuing standards-aligned passports now are the ones the market will trust when it does.</p>
+        <div class="timeline">
+          <div class="tl-item live"><div class="tl-dot"></div><div><span class="when">Live — 20 July 2026</span><p><b>EU DPP Registry opened</b> — with a free public repository of data models.</p></div></div>
+          <div class="tl-item live"><div class="tl-dot"></div><div><span class="when">Published — May–July 2026</span><p><b>Six harmonised EN standards</b> (EN 18216, 18219–18223) — ECO360 passports are built against them from day one.</p></div></div>
+          <div class="tl-item"><div class="tl-dot"></div><div><span class="when">18 Feb 2027</span><p><b>Battery passport mandatory</b> (EV, industrial and LMT batteries).</p></div></div>
+          <div class="tl-item"><div class="tl-dot"></div><div><span class="when">~2027–2030</span><p><b>Electronics follows</b> via horizontal repairability and recyclability measures. The mandate arrives in stages — the readiness question arrives now, in every tender and every buyer questionnaire.</p></div></div>
+        </div>
+      </div>
+      <div class="dppcard rv d1">
+        <h3>DPP readiness — per product <span class="readi">demo</span></h3>
+        <div class="dppfields">
+          <div class="dpf"><span class="fn">Carbon footprint (PCF)</span><span class="fsrc">measured · PCF record</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">Energy class &amp; consumption</span><span class="fsrc">EPREL registry</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">Repairability class</span><span class="fsrc">EU energy label</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">Material composition</span><span class="fsrc">computed · 10 minerals</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">SVHC status</span><span class="fsrc">screening + SCIP</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">Recycled content %</span><span class="fsrc">supplier declaration</span><span class="pill warn"></span></div>
+          <div class="dpf"><span class="fn">Spare parts availability</span><span class="fsrc">manufacturer statement</span><span class="pill ok"></span></div>
+          <div class="dpf"><span class="fn">Repair manual URL</span><span class="fsrc">missing</span><span class="pill miss"></span></div>
+        </div>
+        <div class="dppmeter" id="dppmeter"><div class="track"><i></i></div><span>12 of 15 required fields resolved — 9 automatically from EU registries</span></div>
+        <p style="font-size:12px;color:var(--dim2);margin-top:18px">We don't ask you to type in data the EU already holds. The auto-enrich pipeline fills what EPREL and SCIP already know about your products.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GHG ================= -->
+<section id="ghg" style="padding-top:40px">
   <div class="wrap">
     <div class="sechead rv">
-      <span class="eyebrow t">Three ways to start · one engine</span>
-      <h2>Send us the file.<br>Get a <span class="gr">workbook</span> back.</h2>
+      <span class="eyebrow">Corporate reporting</span>
+      <h2>Scope 1, 2 and 3 —<br>from the <span class="gr">same data</span> you already loaded.</h2>
+      <p class="lede">The GHG report assembles itself from three sources: your product catalogue's CO₂ figures, your Scope 1/2 inputs, and your own entries where judgement is needed. Full GHG Protocol hierarchy, year-on-year comparison, comments per row, export to CSV and PDF.</p>
     </div>
-    <div class="surfaces">
-      <!-- Copy synced verbatim from the published site 12.10.2026 (THREE WAYS TO START). -->
-      <div class="surf rv">
-        <span class="badge">Start here</span>
-        <h3>Send us the file</h3>
-        <p>You integrate nothing to get the first answer. Your file in the shape it left your ERP — no template, no re-keying, no supplier campaign. 12,357 rows by 53 columns is a normal size.</p>
-        <ul>
-          <li>Back: one Excel. Seven sheets, 71 columns, identical for every customer and every run.</li>
-          <li>Every row names the route that decided it — HS code, cache, keyword rule or model. The route is the confidence.</li>
-          <li>What we cannot answer prints "Not reported" with the reason and what to ask the supplier. Nothing is silently dropped.</li>
-          <li>Run it again next quarter: the diff sheet says what changed and why — factor set, mass source, classification, profile, rule.</li>
-          <li>Your file is kept 12 months, the workbook 6 years, in private storage behind links that expire in five minutes.</li>
-        </ul>
+    <div class="ghgwin rv">
+      <div class="ghgbar"><b>GHG Report 2026 — draft</b><div class="tools"><span>Compare: 2025</span><span>CSV</span><span>PDF</span></div></div>
+      <div class="ghgrows">
+        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 1 — direct emissions</span><span class="num">128.4</span><span class="cmp">−12%</span></div>
+        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Vehicle fleet</span><span class="num">96.1</span><span class="cmp">−8%</span></div>
+        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 2 — purchased energy (location-based)</span><span class="num">64.0</span><span class="cmp">−21%</span></div>
+        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 3 — value chain, 15 categories</span><span class="num">2,412.7</span><span class="cmp">−4%</span></div>
+        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Cat 1 — purchased goods &amp; services</span><span class="num">1,890.2</span><span class="cmp">−6%</span></div>
+        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Cat 11 — use of sold products</span><span class="num">342.5</span><span class="cmp">+2%</span></div>
+        <div class="ghgrow total"><span class="twist"></span><span class="cat">Total — all scopes</span><span class="num">2,605.1</span><span class="cmp">−5%</span></div>
       </div>
-      <div class="surf rv d1">
-        <span class="badge">For your team</span>
-        <h3>Console</h3>
-        <p>The same engine, driven by you. Upload the catalogue as it is, match it against the global database, and build the GHG report with year-on-year comparison.</p>
-        <ul>
-          <li>18 built-in inventory analyses</li>
-          <li>AI-assisted matching and gap-filling</li>
-          <li>GHG Protocol grid → CSV, PDF, print</li>
-        </ul>
-      </div>
-      <div class="surf rv d2">
-        <span class="badge">Build on it</span>
-        <h3>API · product card · agent</h3>
-        <p>When the answer has to live inside your own product. Model-level carbon, minerals, WEEE data and compliance status as JSON, a public product card and DPP payload, and an agent over the same API the console calls.</p>
-        <ul>
-          <li>Tier, source and uncertainty on every field; substantiation URL in every comparative response</li>
-          <li>Public per-product page and embeddable widget — a data disclosure, not a green stamp; GS1 Digital Link, EN-aligned DPP payload</li>
-          <li>Agent: natural-language queries, and alerts when the data moves underneath you — a retired factor, a superseded substance list, a lost EPREL match</li>
-          <li class="pact"><a href="https://www.carbon-transparency.org/solutions/eco360-platform" rel="noopener" aria-label="ECO360 in the PACT conformant solutions catalog"><img src="/badges/pact-conformant.png" width="96" height="101" alt="PACT conformant — Partnership for Carbon Transparency" loading="lazy"></a><span>PACT Conformant — product footprints exchanged in the WBCSD PACT Technical Specifications V3.0 format, verified with PACT's official conformance testing tool (November 2026)</span></li>
-        </ul>
-        <p style="margin-top:18px;font-size:14px;color:var(--dim)">The agent is available to design partners. <a href="#contact" style="color:var(--teal)">Talk to us →</a></p>
+    </div>
+    <small class="src rv" style="margin-top:14px">Demo values, tCO₂e. The report follows the GHG Protocol Scope 1/2/3 structure — the calculation basis for ESRS E1 and VSME alike.</small>
+  </div>
+</section>
+
+<!-- ================= LOOKUP DEMO ================= -->
+<section id="lookup">
+  <div class="wrap">
+    <div class="sechead rv">
+      <span class="eyebrow t">Live data · demo</span>
+      <h2>Ask the database<br>what a device <span class="gr">costs the planet</span>.</h2>
+      <p class="lede">Model-level embodied carbon as a queryable service — not a category average, not a calculator that asks you for a bill of materials first. No other commercial API does this.</p>
+    </div>
+    <div class="panel rv">
+      <div class="lk-grid">
+        <div>
+          <h3>Device lookup</h3>
+          <p style="font-size:14.5px;color:var(--dim);margin-top:8px">Pick a model and configuration. The resolver walks the cascade T1→T5 and returns the best evidence available — labelled as exactly what it is.</p>
+          <div class="lk-search">
+            <select id="devsel" aria-label="Choose a device"></select>
+            <button type="button" class="btn primary" id="devgo">Resolve</button>
+          </div>
+          <div class="demochips" id="devchips"></div>
+          <p class="demonote">Live data from the ECO360 Platform database — human-approved, sourced from manufacturer Product Environmental Reports.</p>
+        </div>
+        <div class="dcard" id="dcard" aria-live="polite">
+          <!-- filled by JS -->
+        </div>
       </div>
     </div>
   </div>
@@ -1086,90 +1143,32 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   </div>
 </section>
 
-<!-- ================= BOM SCREENING ================= -->
-<section id="bom" style="padding-top:40px">
+<!-- ================= PROBLEM ================= -->
+<section id="problem">
   <div class="wrap">
     <div class="sechead rv">
-      <span class="eyebrow t">Substance compliance</span>
-      <h2>Every article,<br>against the <span class="gr">list in force</span>.</h2>
-      <p class="lede">No onboarding project, no supplier campaign, no template. The BoM engine reads your bill of materials in whatever shape it left your ERP — then assesses every article for PFAS, REACH SVHC and RoHS. TSCA and Prop 65 are in scope; for EEA-market products they return not_applicable.</p>
+      <span class="eyebrow">The problem</span>
+      <h2>The true cost of<br><span class="gr">invisible</span> emissions.</h2>
+      <p class="lede">Sustainability reporting absorbs a six-figure budget every year — most of it spent chasing data that already exists somewhere else.</p>
     </div>
-    <div class="bomgrid">
-      <div class="rv">
-        <ul class="bomlist">
-          <li><b>Per-article screening, tree-walked.</b> Thresholds are applied at the smallest article level — the interpretation confirmed by EU case law, implemented rather than just cited.</li>
-          <li><b>Identifier validation first.</b> In one real customer file, 27% of CAS numbers failed their own check digit. We validate before we screen — garbage in is caught, not propagated.</li>
-          <li><b>SVHC double-check.</b> Your screening result is cross-referenced against suppliers' own legally mandated SCIP notifications. A conflict raises a flag no manual process would catch.</li>
-          <li><b>Dated list snapshots.</b> Every screening records the regulation list in force at the time — so when a substance is added, you can answer both "what just became reportable?" and "was what we shipped clear under the list that applied then?"</li>
-          <li><b>Supplier declarations in IEC 62474 and IPC-1752A</b> read and checked against the official schemas — an undeclared substance stays "not declared", never zero.</li>
-        </ul>
-      </div>
-      <div class="bomwin rv d1">
-        <div class="apibar"><i></i><i></i><i></i><span class="lbl">bom_screening — example_bom.xlsx · 1,847 articles</span></div>
-        <div class="bomrows" id="bomrows">
-          <div class="scanline" id="scanline"></div>
-        </div>
-        <div class="bomstats"><span><b id="bs-ok">0</b> clear</span><span><b id="bs-warn">0</b> review</span><span><b id="bs-crit">0</b> reportable</span><span style="margin-left:auto"><b id="bs-cas">0</b> invalid CAS caught</span></div>
-      </div>
+    <div class="pains">
+      <div class="pain rv"><div class="ico">€</div><h3>High cost</h3><p>Consultants, audits and manual data collection — a recurring six-figure line item.</p></div>
+      <div class="pain rv d1"><div class="ico">⇄</div><h3>Data chaos</h3><p>Product data in one silo, emission factors in another, supplier evidence in email.</p></div>
+      <div class="pain rv d2"><div class="ico">✎</div><h3>Manual &amp; complex</h3><p>Spreadsheets that break the moment a regulation, a factor or a product changes.</p></div>
+      <div class="pain rv d3"><div class="ico">⧗</div><h3>Slow to act</h3><p>By the time the report is finished, the decisions it should have informed are already made.</p></div>
     </div>
-  </div>
-</section>
-
-<!-- ================= DPP ================= -->
-<section id="dpp" style="padding-top:40px">
-  <div class="wrap">
-    <div class="dppgrid">
-      <div class="rv">
-        <span class="eyebrow">Digital Product Passport</span>
-        <h2 style="margin-top:16px">The registry is live.<br>Be <span class="gr">years ahead</span> of the mandate.</h2>
-        <p class="lede" style="margin-top:18px">The EU DPP registry opened in July 2026 and the six harmonised EN standards are published. Passports for electronics become mandatory later — but the companies issuing standards-aligned passports now are the ones the market will trust when it does.</p>
-        <div class="timeline">
-          <div class="tl-item live"><div class="tl-dot"></div><div><span class="when">Live — 20 July 2026</span><p><b>EU DPP Registry opened</b> — with a free public repository of data models.</p></div></div>
-          <div class="tl-item live"><div class="tl-dot"></div><div><span class="when">Published — May–July 2026</span><p><b>Six harmonised EN standards</b> (EN 18216, 18219–18223) — ECO360 passports are built against them from day one.</p></div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div><span class="when">18 Feb 2027</span><p><b>Battery passport mandatory</b> (EV, industrial and LMT batteries).</p></div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div><span class="when">~2027–2030</span><p><b>Electronics follows</b> via horizontal repairability and recyclability measures. The mandate arrives in stages — the readiness question arrives now, in every tender and every buyer questionnaire.</p></div></div>
-        </div>
+    <div class="bigcost rv">
+      <div class="costcol">
+        <span class="tag">Before — manual reporting</span>
+        <b>100%</b>
+        <p>A recurring six-figure line item in external consultants, data collection and one-off calculations that expire the day they are delivered.</p>
       </div>
-      <div class="dppcard rv d1">
-        <h3>DPP readiness — per product <span class="readi">demo</span></h3>
-        <div class="dppfields">
-          <div class="dpf"><span class="fn">Carbon footprint (PCF)</span><span class="fsrc">measured · PCF record</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">Energy class &amp; consumption</span><span class="fsrc">EPREL registry</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">Repairability class</span><span class="fsrc">EU energy label</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">Material composition</span><span class="fsrc">computed · 10 minerals</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">SVHC status</span><span class="fsrc">screening + SCIP</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">Recycled content %</span><span class="fsrc">supplier declaration</span><span class="pill warn"></span></div>
-          <div class="dpf"><span class="fn">Spare parts availability</span><span class="fsrc">manufacturer statement</span><span class="pill ok"></span></div>
-          <div class="dpf"><span class="fn">Repair manual URL</span><span class="fsrc">missing</span><span class="pill miss"></span></div>
-        </div>
-        <div class="dppmeter" id="dppmeter"><div class="track"><i></i></div><span>12 of 15 required fields resolved — 9 automatically from EU registries</span></div>
-        <p style="font-size:12px;color:var(--dim2);margin-top:18px">We don't ask you to type in data the EU already holds. The auto-enrich pipeline fills what EPREL and SCIP already know about your products.</p>
+      <div class="costcol after">
+        <span class="tag">After — with ECO360</span>
+        <b>↓ significantly</b>
+        <p>Automated data layer, continuously updated — and every figure survives an audit. Estimate your saving below.</p>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ================= GHG ================= -->
-<section id="ghg" style="padding-top:40px">
-  <div class="wrap">
-    <div class="sechead rv">
-      <span class="eyebrow">Corporate reporting</span>
-      <h2>Scope 1, 2 and 3 —<br>from the <span class="gr">same data</span> you already loaded.</h2>
-      <p class="lede">The GHG report assembles itself from three sources: your product catalogue's CO₂ figures, your Scope 1/2 inputs, and your own entries where judgement is needed. Full GHG Protocol hierarchy, year-on-year comparison, comments per row, export to CSV and PDF.</p>
-    </div>
-    <div class="ghgwin rv">
-      <div class="ghgbar"><b>GHG Report 2026 — draft</b><div class="tools"><span>Compare: 2025</span><span>CSV</span><span>PDF</span></div></div>
-      <div class="ghgrows">
-        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 1 — direct emissions</span><span class="num">128.4</span><span class="cmp">−12%</span></div>
-        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Vehicle fleet</span><span class="num">96.1</span><span class="cmp">−8%</span></div>
-        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 2 — purchased energy (location-based)</span><span class="num">64.0</span><span class="cmp">−21%</span></div>
-        <div class="ghgrow parent"><span class="twist">▾</span><span class="cat">Scope 3 — value chain, 15 categories</span><span class="num">2,412.7</span><span class="cmp">−4%</span></div>
-        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Cat 1 — purchased goods &amp; services</span><span class="num">1,890.2</span><span class="cmp">−6%</span></div>
-        <div class="ghgrow"><span class="twist"></span><span class="cat" style="padding-left:18px">Cat 11 — use of sold products</span><span class="num">342.5</span><span class="cmp">+2%</span></div>
-        <div class="ghgrow total"><span class="twist"></span><span class="cat">Total — all scopes</span><span class="num">2,605.1</span><span class="cmp">−5%</span></div>
-      </div>
-    </div>
-    <small class="src rv" style="margin-top:14px">Demo values, tCO₂e. The report follows the GHG Protocol Scope 1/2/3 structure — the calculation basis for ESRS E1 and VSME alike.</small>
   </div>
 </section>
 
@@ -1177,43 +1176,6 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
      The published site (synced 12.10.2026) has NO pricing section; it was removed here to match.
      Restore only on an explicit decision by Jyri & Kari. The June 2026 placeholder figures
      remain in git history / earlier prototypes. -->
-
-<!-- ================= SHOPFRONT WIDGET (synced from the live site 10.10.2026) ================= -->
-<section id="widget" style="padding-top:40px">
-  <div class="wrap">
-    <div class="bomgrid">
-      <div class="rv">
-        <span class="eyebrow t">Shopfront integration</span>
-        <h2 style="margin-top:16px">Add a live CO₂ card<br>to any <span class="gr">product page</span>.</h2>
-        <p class="lede" style="margin-top:18px">One HTML tag. The widget fetches live data from ECO360, renders a verified product card with carbon, repairability and compliance status, and updates automatically when your data changes — no store rebuild required.</p>
-        <ul class="bomlist">
-          <li><b>Three modes:</b> card · compact · badge-only</li>
-          <li><b>Shadow DOM</b> — no CSS conflicts with your store theme</li>
-          <li><b>Works with Shopify, WooCommerce,</b> and any HTML page</li>
-          <li><b>Data updates in ECO360 reflect instantly</b> — no redeployment</li>
-        </ul>
-      </div>
-      <div class="rv d1">
-        <div class="dcard" style="min-height:0;max-width:430px;margin:0 auto">
-          <!-- COPY NOTE: the LIVE site's mockup shows "Repairability score 7.8 / 10" and
-               "Verified by ECO360" — both conflict with Label Design - EmpCo (self-awarded
-               x/10 score; endorsement wording). Corrected here; flag the live page to Jyri. -->
-          <div style="font:600 10.5px/1 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);margin-bottom:14px">ECO360 · Product data</div>
-          <div class="dmodel" style="font-size:19px">Example Product · 256 GB</div>
-          <div class="dtotal" style="margin:16px 0 4px"><b style="font-size:38px">78</b><span>kg CO₂e · cradle-to-grave</span></div>
-          <div class="dbar"><i class="m" style="width:72%"></i><i class="t" style="width:6%"></i><i class="u" style="width:15%"></i><i class="e" style="width:7%"></i></div>
-          <div class="dlegend"><span><i style="background:var(--green)"></i>Manufacturing</span><span><i style="background:var(--teal)"></i>Transport</span><span><i style="background:#7FB6E0"></i>Use</span><span><i style="background:#5E7186"></i>EOL</span></div>
-          <div class="drows">
-            <div class="drow"><span class="ph">Repairability class</span><span class="val">C</span><span class="tier der">EU energy label</span></div>
-            <div class="drow"><span class="ph">Spare parts available</span><span class="val">7 years</span><span class="tier meas">Measured</span></div>
-            <div class="drow"><span class="ph">SVHC substances</span><span class="val">None detected</span><span class="tier der">Derived</span></div>
-          </div>
-          <div class="dsource">Data: ECO360 · <a href="#lookup">View full data</a></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ================= TEAM ================= -->
 <section id="team" style="padding-top:40px">
@@ -1270,7 +1232,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
       </div>
       <div>
         <h3>Company</h3>
-        <ul><li><a href="/about">About</a></li><li><a href="#team">Team</a></li><li><a href="#widget">Shopfront widget</a></li><li><a href="#contact">Contact</a></li></ul>
+        <ul><li><a href="/about">About</a></li><li><a href="#team">Team</a></li><li><a href="#contact">Contact</a></li></ul>
       </div>
       <div>
         <h3>Legal</h3>
