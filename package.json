@@ -8,6 +8,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "html-validate": "^11.21.1",
     "marked": "18.4.2",
     "vitest": "^4.1.12",

@@ -60,8 +60,10 @@ describe('wrong branch pattern is never signed, merged or mailed', () => {
     for (const env of [{}, { VERCEL_GIT_COMMIT_REF: 'main' }, { VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: BRANCH }, { VERCEL_ENV: 'production' }]) expect(draftsAllowed({ env }), JSON.stringify(env)).toBe(false);
     expect(draftsAllowed({ env: { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: BRANCH } })).toBe(true);
   });
-  it('allow-list: the post file only', () => {
+  it('allow-list: the post file and its own asset folder only', () => {
     expect(isPostBranchFile(`content/posts/${SLUG}.md`, { slug: SLUG })).toBe(true);
+    for (const f of [`content/posts/${SLUG}/diagram.svg`, `content/posts/${SLUG}/a-b_c.1.png`, `content/posts/${SLUG}/x.webp`]) expect(isPostBranchFile(f, { slug: SLUG }), f).toBe(true);
+    for (const f of [`content/posts/${SLUG}/../other/x.svg`, `content/posts/${SLUG}/..`, `content/posts/${SLUG}//x.svg`, `content/posts/${SLUG}/.hidden`, `content/posts/${SLUG}/`, `content/posts/${SLUG}x/x.svg`, `content/posts/other/x.svg`, `content/posts/${SLUG}/../../../api/x.mjs`, `content/${SLUG}/x.svg`, `public/blog/${SLUG}/x.svg`]) expect(isPostBranchFile(f, { slug: SLUG }), f).toBe(false);
     for (const f of ['api/blog-approve.mjs', 'tests/blog.test.js', 'vercel.json', 'public/index.html', 'content/claims-rules.json', 'content/posts/other.md', `content/posts/../${SLUG}.md`, '.github/workflows/blog-notify.yml', 'package.json']) expect(isPostBranchFile(f, { slug: SLUG }), f).toBe(false);
   });
 });
@@ -203,6 +205,12 @@ describe('/api/blog-approve: POST publishes', () => {
     expect(merges[0].body).toEqual({ base: 'main', head: 'commit1', commit_message: `Publish blog post ${SLUG} (approved by link)` });
     expect(calls.findIndex((c) => c.p === '/merges')).toBeGreaterThan(calls.findIndex((c) => c.method === 'PATCH'));
   });
+  it('a branch that adds the post and its images is published; only the markdown file is rewritten', async () => {
+    const calls = fakeGithub({ files: [`content/posts/${SLUG}.md`, `content/posts/${SLUG}/d.svg`], entryStatus: 'added' });
+    expect((await call('POST')).statusCode).toBe(200);
+    expect(calls.find((c) => c.p === '/git/trees').body.tree.map((t) => t.path)).toEqual([`content/posts/${SLUG}.md`]);
+    expect(calls.filter((c) => c.p === '/merges')).toHaveLength(1);
+  });
   it('already approved on the branch: no new commit, only the merge', async () => {
     const calls = fakeGithub({ status: 'approved' });
     expect((await call('POST')).statusCode).toBe(200);
@@ -214,6 +222,8 @@ describe('/api/blog-approve: failure paths give a clear message and write nothin
   const stray = /changes more than this post's file/;
   for (const [name, opts, status, re] of [
     ['code in the branch', { files: [`content/posts/${SLUG}.md`, 'api/blog-approve.mjs'] }, 409, stray],
+    ['a file outside the post folder next to an image', { files: [`content/posts/${SLUG}.md`, `content/posts/${SLUG}/d.svg`, 'public/index.html'] }, 409, stray],
+    ['an image that escapes its folder', { files: [`content/posts/${SLUG}.md`, `content/posts/${SLUG}/../other/d.svg`] }, 409, stray],
     ['a test file in the branch', { files: [`content/posts/${SLUG}.md`, 'tests/blog.test.js'] }, 409, stray],
     ['vercel.json in the branch', { files: [`content/posts/${SLUG}.md`, 'vercel.json'] }, 409, stray],
     ['another post source', { files: [`content/posts/${SLUG}.md`, 'content/posts/other.md'] }, 409, stray],
@@ -405,6 +415,7 @@ describe('CSP: the approve page needs nothing new', () => {
   const csp = Object.fromEntries(cfg.headers[0].headers.map((h) => [h.key, h.value]))['Content-Security-Policy'];
   it('inline styles (the page uses style attributes) and same-origin form posts are already allowed; nothing was loosened', () => {
     expect(csp).toMatch(/style-src [^;]*'unsafe-inline'/);
+    expect(csp).toMatch(/img-src [^;]*'self'/); // post images are served from the same origin
     expect(csp).toMatch(/form-action 'self'/);
     expect(csp).toMatch(/default-src 'self'/);
     expect(csp).toMatch(/frame-ancestors 'none'/);

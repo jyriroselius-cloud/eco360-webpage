@@ -1,0 +1,124 @@
+// Post images: assets in content/posts/<slug>/ are validated, copied to public/blog/<slug>/, relative paths are rewritten,
+// the front matter "image" drives og:image / twitter:image / JSON-LD / the index card, and an SVG gets a PNG copy for social sites.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { buildBlog } from '../scripts/build-blog.mjs';
+import { loadPosts } from '../scripts/lib/posts.mjs';
+
+const ROOT = process.cwd();
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#0A111A"/><circle cx="600" cy="315" r="100" fill="#5BD469"/></svg>';
+let tmp, postsDir, publicDir, manifestPath;
+const opts = (extra = {}) => ({ postsDir, publicDir, manifestPath, includeDrafts: true, ...extra });
+const post = ({ slug = 'with-image', status = 'draft', image = 'd.svg', body = '## Section\n\n![A diagram of the loop](d.svg)\n' } = {}) =>
+  `---\ntitle: "T ${slug}"\nslug: ${slug}\ndate: 2026-12-21\ndescription: "A description."\nstatus: ${status}\n${image ? `image: ${image}\n` : ''}---\n\n${body}`;
+const put = (slug, md, assets = { 'd.svg': SVG }) => {
+  writeFileSync(join(postsDir, `${slug}.md`), md);
+  if (assets) mkdirSync(join(postsDir, slug), { recursive: true });
+  for (const [n, c] of Object.entries(assets ?? {})) writeFileSync(join(postsDir, slug, n), c);
+};
+const pub = (rel) => readFileSync(join(publicDir, rel), 'utf8');
+const walk = (d) => (existsSync(d) ? readdirSync(d, { recursive: true }).sort() : []);
+
+beforeEach(() => {
+  tmp = mkdtempSync(join(tmpdir(), 'blogimg-'));
+  postsDir = join(tmp, 'posts');
+  publicDir = join(tmp, 'public');
+  manifestPath = join(tmp, 'm.json');
+  mkdirSync(postsDir);
+  mkdirSync(publicDir);
+  writeFileSync(join(publicDir, 'sitemap.xml'), '<urlset>\n</urlset>\n');
+  writeFileSync(join(publicDir, 'llms.txt'), '# x\n');
+});
+afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+
+describe('build output', () => {
+  it('copies the assets, rewrites the relative path, sets og:image / twitter:image / JSON-LD to the PNG copy of the SVG', () => {
+    put('with-image', post());
+    const r = buildBlog(opts());
+    expect(r.files).toEqual(expect.arrayContaining(['blog/with-image/d.svg', 'blog/with-image/d.png']));
+    const html = pub('blog/with-image.html');
+    expect(html).toContain('<img src="/blog/with-image/d.svg" alt="A diagram of the loop" loading="lazy">');
+    expect(html).toContain('<meta property="og:image" content="https://eco360.ai/blog/with-image/d.png">');
+    expect(html).toContain('<meta name="twitter:image" content="https://eco360.ai/blog/with-image/d.png">');
+    expect(html).toContain('"image": "https://eco360.ai/blog/with-image/d.png"');
+    const png = readFileSync(join(publicDir, 'blog/with-image/d.png'));
+    expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    expect(png.readUInt32BE(16)).toBe(1200); // IHDR width
+    expect(png.length).toBeLessThan(500 * 1024);
+  });
+  it('the PNG is really drawn (not an empty canvas)', () => {
+    put('with-image', post());
+    buildBlog(opts());
+    const png = readFileSync(join(publicDir, 'blog/with-image/d.png'));
+    const blank = (() => { const s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#0A111A"/></svg>'; writeFileSync(join(postsDir, 'with-image', 'd.svg'), s); buildBlog(opts()); return readFileSync(join(publicDir, 'blog/with-image/d.png')); })();
+    expect(png.length).toBeGreaterThan(blank.length + 200);
+  });
+  it('a PNG image is used as it is (no copy), the index card shows it, other pages keep the default og:image', () => {
+    const png = readFileSync(resolve(ROOT, 'public/apple-touch-icon.png'));
+    put('png-post', post({ slug: 'png-post', image: 'p.png', body: '## S\n\n![Alt](./p.png)\n' }), { 'p.png': png });
+    put('plain', post({ slug: 'plain', image: '', body: '## S\n\nText.\n' }), null);
+    buildBlog(opts());
+    expect(walk(join(publicDir, 'blog/png-post'))).toEqual(['p.png']);
+    expect(pub('blog/png-post.html')).toContain('content="https://eco360.ai/blog/png-post/p.png"');
+    expect(pub('blog/plain.html')).toContain('property="og:image" content="https://eco360.ai/og-image-1200x630.png"');
+    expect(pub('blog/plain.html')).toContain('name="twitter:image" content="https://eco360.ai/og-image-1200x630.png"');
+    const idx = pub('blog/index.html');
+    expect(idx).toContain('<img src="/blog/png-post/p.png" alt="" loading="lazy">');
+    expect(idx.match(/class="thumb"/g)).toHaveLength(1); // the post without image has no card image
+  });
+  it('a second build removes the files of a post that is gone, including its folder', () => {
+    put('with-image', post());
+    buildBlog(opts());
+    expect(existsSync(join(publicDir, 'blog/with-image/d.png'))).toBe(true);
+    rmSync(join(postsDir, 'with-image.md'));
+    rmSync(join(postsDir, 'with-image'), { recursive: true });
+    buildBlog(opts());
+    expect(existsSync(join(publicDir, 'blog'))).toBe(false);
+  });
+  it('a draft with images on a main build: no page, no assets', () => {
+    put('with-image', post());
+    buildBlog(opts({ includeDrafts: false }));
+    expect(existsSync(join(publicDir, 'blog'))).toBe(false);
+  });
+  it('an approved post: assets are published and og:image is indexable', () => {
+    put('with-image', post({ status: 'approved' }));
+    buildBlog(opts({ includeDrafts: false }));
+    expect(existsSync(join(publicDir, 'blog/with-image/d.svg'))).toBe(true);
+    expect(pub('blog/with-image.html')).toContain('index,follow');
+  });
+});
+
+describe('validation fails the build', () => {
+  const fails = (re) => expect(() => loadPosts(postsDir)).toThrow(re);
+  it('an image without alt text', () => { put('with-image', post({ body: '## S\n\n![](d.svg)\n' })); fails(/has no alt text/); });
+  it('an image whose file is missing', () => { put('with-image', post({ body: '## S\n\n![Alt](gone.svg)\n' })); fails(/is not a file in content\/posts\/with-image\//); });
+  it('an image path with folders or ..', () => {
+    for (const src of ['../other/d.svg', 'sub/d.svg', '../../api/x.svg']) { put('with-image', post({ body: `## S\n\n![Alt](${src})\n` })); fails(/plain file name/); }
+  });
+  it('front matter image that is not an asset, or not a plain name', () => {
+    put('with-image', post({ image: 'nope.svg' })); fails(/front matter image "nope.svg" is not a file/);
+    put('with-image', post({ image: '../x.svg' })); fails(/plain file name/);
+  });
+  it('an asset over 500 KB, a wrong type, a sub-folder', () => {
+    put('with-image', post(), { 'd.svg': SVG, 'big.png': Buffer.alloc(500 * 1024 + 1) }); fails(/big\.png" is 501 KB \(max 500 KB\)/);
+    put('with-image', post(), { 'd.svg': SVG, 'x.gif': 'GIF89a' }); fails(/must be svg, png or webp/);
+    put('with-image', post(), { 'd.svg': SVG }); mkdirSync(join(postsDir, 'with-image', 'sub')); fails(/not a plain file/);
+  });
+  it('exactly 500 KB is fine', () => {
+    put('with-image', post(), { 'd.svg': SVG, 'ok.png': Buffer.alloc(500 * 1024) });
+    expect(() => loadPosts(postsDir)).not.toThrow();
+  });
+  it('an SVG image whose PNG name is already an asset', () => {
+    put('with-image', post(), { 'd.svg': SVG, 'd.png': Buffer.alloc(10) });
+    expect(() => buildBlog(opts())).toThrow(/already exists next to d\.svg/);
+  });
+  it('an external image still needs alt text', () => { put('with-image', post({ image: '', body: '## S\n\n![](https://example.com/x.png)\n' }), null); fails(/has no alt text/); });
+});
+
+describe('the real repo', () => {
+  it('every real post passes the asset checks (alt text, files, sizes)', () => {
+    expect(() => loadPosts(resolve(ROOT, 'content/posts'))).not.toThrow();
+  });
+});

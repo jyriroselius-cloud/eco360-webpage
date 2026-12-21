@@ -4,7 +4,7 @@
 //   POST t=<signed token>   sets "status: approved" in content/posts/<slug>.md on the branch (one commit) and merges the branch
 //                           into main through the GitHub API (env GITHUB_BLOG_TOKEN). Vercel then builds and deploys main.
 // Token: HMAC-SHA256 (env BLOG_APPROVE_SECRET), valid 14 days, bound to the commit that was previewed; wrong or expired = 403.
-// The branch must be blog/* and may change the post's own markdown file and nothing else (generated pages are not in git here).
+// The branch must be blog/* and may change the post's own markdown file and the files of its own asset folder content/posts/<slug>/, nothing else (generated pages are not in git here).
 import { verifyToken } from './_lib/blog-sign.mjs';
 import { isPostBranchFile } from './_lib/blog-const.mjs';
 import { gh, decode, refPath, postFacts } from './_lib/blog-github.mjs';
@@ -59,7 +59,7 @@ export async function publish({ branch, slug, sha }) {
   const allowed = (f) => isPostBranchFile(f, { slug });
   // added / modified files only: a rename or a removal could reach a file outside the list through its old name
   const stray = entries.filter((f) => !['added', 'modified', 'changed'].includes(f.status) || !allowed(f.filename) || (f.previous_filename && !allowed(f.previous_filename))).map((f) => f.filename);
-  if (stray.length) return fail(409, `The branch changes more than this post's file (${stray.slice(0, 3).join(', ')}), so it is not merged automatically. If main moved on, update the branch from main and wait for a new mail.`);
+  if (stray.length) return fail(409, `The branch changes more than this post's file and its image folder (${stray.slice(0, 3).join(', ')}), so it is not merged automatically. If main moved on, update the branch from main and wait for a new mail.`);
   if (!entries.some((f) => f.filename === `content/posts/${slug}.md`)) return fail(409, 'The branch does not change this post\'s file.');
 
   const post = await readPost({ ref: sha, slug });
