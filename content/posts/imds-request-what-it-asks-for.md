@@ -62,4 +62,4 @@ The process steps are short. The delays sit between them.
 
 ## Where this leaves the bill of materials
 
-Almost every step above starts from the same input: the bill of materials, with a mass and a material for each line. Eco360 reads a bill of materials in whatever shape it left your ERP and returns a workbook in which what cannot be answered is marked as not reported, with the reason. If you want to see that on one of your own files, [start from the homepage](/).
+Almost every step above starts from the same input: the bill of materials, with a mass and a material for each line. Eco360 reads a bill of materials in whatever shape it left your ERP and returns a workbook in which what cannot be answered is marked as not reported, with the reason. If you want to see that on one of your own files, [send us one bill of materials](/#platform). Eco360 prepares part-level IMDS, REACH SVHC, RoHS and PCF data from it.
