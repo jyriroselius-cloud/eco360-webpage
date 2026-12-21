@@ -1,12 +1,15 @@
 // Loads and validates content/posts/*.md. Pure functions, no writes.
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { marked, Marked } from 'marked';
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED_SLUGS = new Set(['index', 'feed', 'blog']);
-const ALLOWED_KEYS = ['title', 'slug', 'date', 'description', 'status', 'sources'];
+const ALLOWED_KEYS = ['title', 'slug', 'date', 'description', 'status', 'sources', 'image'];
+export const ASSET_EXTS = ['.svg', '.png', '.webp'];
+export const ASSET_MAX_BYTES = 500 * 1024;
+const ASSET_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 
 export const esc = (s) =>
@@ -67,12 +70,56 @@ export function parsePost(raw, file) {
     }
     if (!ok) err(`source "${s}" is not an https URL`);
   }
+  const image = data.image === undefined || data.image === null ? '' : String(data.image).trim();
+  if (image && !ASSET_NAME_RE.test(image)) err(`image "${image}" must be a plain file name in content/posts/${slug || '<slug>'}/`);
   if (!parts.body.trim()) err('body is empty');
   if (marked.lexer(parts.body).some((t) => t.type === 'heading' && t.depth === 1)) {
     err('body must not contain a level-1 heading (the title is the h1); start at ##');
   }
   if (errors.length) return { errors };
-  return { post: { file, title, slug, date, description, status, sources: [...sources], body: parts.body } };
+  return { post: { file, title, slug, date, description, status, sources: [...sources], image, assets: [], body: parts.body } };
+}
+
+/** Is this src a path inside the post's own folder (not a URL, not absolute, not a parent path)? */
+export const isRelativeAsset = (src) => !/^([a-z][a-z0-9+.-]*:|\/|#|\/\/)/i.test(src ?? '');
+/** './x.svg' or 'x.svg' -> 'x.svg'; anything with a folder or '..' -> null. */
+export const assetName = (src) => {
+  const s = String(src).replace(/^\.\//, '');
+  return ASSET_NAME_RE.test(s) ? s : null;
+};
+
+/** Images of a post: every relative markdown image needs alt text and an existing file in content/posts/<slug>/; assets are svg/png/webp up to 500 KB. */
+export function checkAssets(post, dir) {
+  const errors = [];
+  const err = (m) => errors.push(`${post.file}: ${m}`);
+  const folder = join(dir, post.slug);
+  const files = existsSync(folder) ? readdirSync(folder, { withFileTypes: true }) : [];
+  for (const f of files) {
+    if (!f.isFile()) { err(`content/posts/${post.slug}/${f.name} is not a plain file (no sub-folders)`); continue; }
+    const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase();
+    if (!ASSET_NAME_RE.test(f.name) || !ASSET_EXTS.includes(ext)) { err(`asset "${f.name}" must be svg, png or webp with a plain file name`); continue; }
+    const size = statSync(join(folder, f.name)).size;
+    if (size > ASSET_MAX_BYTES) err(`asset "${f.name}" is ${Math.ceil(size / 1024)} KB (max 500 KB)`);
+    post.assets.push(f.name);
+  }
+  const have = new Set(post.assets);
+  if (post.image && !have.has(post.image)) err(`front matter image "${post.image}" is not a file in content/posts/${post.slug}/`);
+  const walk = (tokens) => {
+    for (const t of tokens ?? []) {
+      if (t.type === 'image') {
+        if (!String(t.text ?? '').trim()) err(`image "${t.href}" has no alt text`);
+        if (isRelativeAsset(t.href)) {
+          const n = assetName(t.href);
+          if (!n) err(`image "${t.href}" must be a plain file name in content/posts/${post.slug}/ (no folders, no "..")`);
+          else if (!have.has(n)) err(`image "${t.href}" is not a file in content/posts/${post.slug}/`);
+        }
+      }
+      walk(t.tokens);
+      if (t.items) for (const it of t.items) walk(it.tokens);
+    }
+  };
+  walk(marked.lexer(post.body));
+  return errors;
 }
 
 export function loadPosts(dir) {
@@ -82,7 +129,10 @@ export function loadPosts(dir) {
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
     const r = parsePost(readFileSync(join(dir, f), 'utf8'), f);
     if (r.errors) errors.push(...r.errors);
-    else posts.push(r.post);
+    else {
+      errors.push(...checkAssets(r.post, dir));
+      posts.push(r.post);
+    }
   }
   const seen = new Map();
   for (const p of posts) {
@@ -107,8 +157,17 @@ const md = new Marked({
       return `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}${ext}>${inner}</a>`;
     },
     image({ href, text }) {
+      if (isRelativeAsset(href)) {
+        // a file of the post's own folder: copied to /blog/<slug>/ by the generator
+        const n = assetName(href);
+        return n && currentSlug ? `<img src="/blog/${esc(currentSlug)}/${esc(n)}" alt="${esc(text)}" loading="lazy">` : esc(text);
+      }
       return safeUrl(href) && !href.startsWith('mailto:') ? `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy">` : esc(text);
     },
   },
 });
-export const renderMarkdown = (body) => md.parse(body);
+let currentSlug = '';
+export const renderMarkdown = (body, slug = '') => {
+  currentSlug = slug;
+  return md.parse(body);
+};

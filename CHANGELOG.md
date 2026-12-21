@@ -1,5 +1,16 @@
 # Changelog — eco360-webpage
 
+## [2.5.0] — 2026-12-21
+
+### Blog post images (Jyri, 21.12.2026)
+
+- Post assets live in `content/posts/<slug>/` (svg, png, webp; max 500 KB each; plain file names, no sub-folders). The generator copies them to `public/blog/<slug>/` and rewrites relative markdown image paths (`![alt](d.svg)` or `./d.svg`) to `/blog/<slug>/d.svg`.
+- Build fails on: an image without alt text, a relative image whose file is missing, a path with folders or `..`, an asset over 500 KB or of another type, a front matter `image` that is not one of the post's assets.
+- Optional front matter `image` (a file name in the post's folder): used as `og:image`, `twitter:image` (new, also set to the default image for other posts) and the JSON-LD Article `image`, and as a card image on the `/blog` index.
+- SVG images also get a PNG copy (1200 px wide) at build, because social sites do not show SVG as a preview. Approach: `@resvg/resvg-js` (devDependency, build time only, prebuilt native binary, no runtime code), with fonts from `templates/fonts/*.ttf` (IBM Plex Mono and Instrument Sans, converted from the site's own woff2 files, SIL OFL) and system fonts off, so the result does not depend on the build machine.
+- `api/blog-approve`: a `blog/*` branch may add or modify files under `content/posts/<slug>/` in addition to `content/posts/<slug>.md`; anything else (including `..` paths and other posts' folders) still stops the publish.
+- Tests: `tests/blog_images.test.js` (15), additions to `tests/blog_approve.test.js` (54). CSP `img-src` already allows `'self'`, unchanged (asserted).
+
 ## [2.4.0] — 2026-12-21 (branch `feature/blog-approve-pipeline`, PR open, not merged)
 
 ### Blog pipeline phase 2: approval by link (Jyri brief, 21.12.2026)

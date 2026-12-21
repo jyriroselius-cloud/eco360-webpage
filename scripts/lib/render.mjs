@@ -6,6 +6,10 @@ const ORG = { '@id': `${SITE}/#org` };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const postUrl = (p) => `${SITE}/blog/${p.slug}`;
+export const DEFAULT_IMAGE = `${SITE}/og-image-1200x630.png`;
+/** SVG cannot be an og:image (social sites do not show it): the generator writes a PNG copy next to it. */
+export const socialName = (image) => (image.toLowerCase().endsWith('.svg') ? image.replace(/\.svg$/i, '.png') : image);
+export const imageUrl = (p) => (p.image ? `${SITE}/blog/${p.slug}/${socialName(p.image)}` : DEFAULT_IMAGE);
 export function humanDate(date) {
   const [y, m, d] = date.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
@@ -13,7 +17,7 @@ export function humanDate(date) {
 const jsonLd = (obj) => `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n  </script>`;
 const isDraft = (p) => p.status !== 'approved';
 
-function shell({ title, description, canonical, robots, ogType, body, ld, bannerNote }) {
+function shell({ title, description, canonical, robots, ogType, body, ld, bannerNote, image = DEFAULT_IMAGE }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,8 +34,9 @@ function shell({ title, description, canonical, robots, ogType, body, ld, banner
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${esc(canonical)}">
-  <meta property="og:image" content="${SITE}/og-image-1200x630.png">
+  <meta property="og:image" content="${esc(image)}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${esc(image)}">
   <link rel="stylesheet" href="/blog/blog.css">
   ${jsonLd(ld)}
 </head>
@@ -58,7 +63,7 @@ export function renderPost(p) {
       <h1>${esc(p.title)}</h1>
       <p class="meta"><time datetime="${iso}">${humanDate(p.date)}</time> · Eco360 Oy</p>
       <p class="lede">${esc(p.description)}</p>
-${renderMarkdown(p.body)}${sources}
+${renderMarkdown(p.body, p.slug)}${sources}
     </article>
     <aside class="cta"><p>Questions about your product data? <a href="/#contact">Talk to us</a>.</p></aside>`;
   const article = {
@@ -74,7 +79,7 @@ ${renderMarkdown(p.body)}${sources}
     author: ORG,
     publisher: ORG,
     isPartOf: { '@id': `${SITE}/#site` },
-    image: `${SITE}/og-image-1200x630.png`,
+    image: imageUrl(p),
   };
   if (p.sources.length) article.citation = p.sources;
   return shell({
@@ -83,6 +88,7 @@ ${renderMarkdown(p.body)}${sources}
     canonical: url,
     robots: isDraft(p) ? 'noindex,nofollow' : 'index,follow',
     ogType: 'article',
+    image: imageUrl(p),
     body,
     ld: { '@context': 'https://schema.org', '@graph': [article] },
     bannerNote: isDraft(p) ? 'Draft preview. This post is not published and is not on the live site.' : '',
@@ -93,7 +99,7 @@ export function renderIndex(posts) {
   const items = posts
     .map(
       (p) => `      <li>
-        <h2><a href="/blog/${p.slug}">${esc(p.title)}</a>${isDraft(p) ? '<span class="draft-tag">Draft</span>' : ''}</h2>
+        ${p.image ? `<a class="thumb" href="/blog/${p.slug}" tabindex="-1" aria-hidden="true"><img src="/blog/${p.slug}/${esc(p.image)}" alt="" loading="lazy"></a>\n        ` : ''}<h2><a href="/blog/${p.slug}">${esc(p.title)}</a>${isDraft(p) ? '<span class="draft-tag">Draft</span>' : ''}</h2>
         <div class="meta"><time datetime="${toIso(p.date)}">${humanDate(p.date)}</time></div>
         <p>${esc(p.description)}</p>
       </li>`,

@@ -11,10 +11,11 @@
 // default) only status: approved is rendered, listed, put in the sitemap or the feed.
 // No rendered post => no /blog index at all (404).
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPosts } from './lib/posts.mjs';
-import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS } from './lib/render.mjs';
+import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, socialName } from './lib/render.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,8 +34,44 @@ const writeIfChanged = (path, text) => {
   if (!existsSync(path) || readFileSync(path, 'utf8') !== text) writeFileSync(path, text);
 };
 
+/** Removes empty folders below dir (and dir itself when nothing is left). */
+function pruneEmpty(dir) {
+  if (!existsSync(dir)) return;
+  for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) pruneEmpty(join(dir, e.name));
+  if (readdirSync(dir).length === 0) rmdirSync(dir);
+}
+
+/** content/posts/<slug>/* -> public/blog/<slug>/*. An SVG also gets a PNG copy (1200 px wide) because social sites do not show SVG. Returns the manifest paths. */
+function copyAssets(p, { postsDir, blogDir, fontsDir }) {
+  if (!p.assets.length) return [];
+  const out = join(blogDir, p.slug);
+  mkdirSync(out, { recursive: true });
+  const written = [];
+  for (const a of p.assets) {
+    copyFileSync(join(postsDir, p.slug, a), join(out, a));
+    written.push(`blog/${p.slug}/${a}`);
+  }
+  if (p.image && p.image.toLowerCase().endsWith('.svg')) {
+    // build-time only (devDependency, no runtime code): resvg draws the SVG with the site's own fonts from templates/fonts (system fonts are off, so the build machine does not matter)
+    const { Resvg } = createRequire(import.meta.url)('@resvg/resvg-js');
+    const fontFiles = existsSync(fontsDir) ? readdirSync(fontsDir).filter((f) => f.endsWith('.ttf')).map((f) => join(fontsDir, f)) : [];
+    const png = new Resvg(readFileSync(join(postsDir, p.slug, p.image)), {
+      fitTo: { mode: 'width', value: 1200 },
+      background: '#0A111A',
+      font: { loadSystemFonts: false, fontFiles, defaultFontFamily: 'IBM Plex Mono' },
+    }).render().asPng();
+    if (png.length > 500 * 1024) throw new Error(`${p.file}: the PNG copy of ${p.image} is ${Math.ceil(png.length / 1024)} KB (max 500 KB)`);
+    const name = socialName(p.image);
+    if (p.assets.includes(name)) throw new Error(`${p.file}: ${name} already exists next to ${p.image}; the PNG copy of the SVG would overwrite it`);
+    writeFileSync(join(out, name), png);
+    if (!written.includes(`blog/${p.slug}/${name}`)) written.push(`blog/${p.slug}/${name}`);
+  }
+  return written;
+}
+
 export function buildBlog({
   postsDir = join(root, 'content/posts'),
+  fontsDir = join(root, 'templates/fonts'),
   publicDir = join(root, 'public'),
   templatesDir = join(root, 'templates'),
   manifestPath = join(root, 'scripts/.blog-manifest.json'),
@@ -50,7 +87,7 @@ export function buildBlog({
     for (const rel of JSON.parse(readFileSync(manifestPath, 'utf8')).files ?? []) rmSync(join(publicDir, rel), { force: true });
     rmSync(manifestPath, { force: true });
   }
-  if (existsSync(blogDir) && readdirSync(blogDir).length === 0) rmdirSync(blogDir);
+  pruneEmpty(blogDir);
 
   // 2. Reset sitemap.xml and llms.txt to their hand-written state.
   const sitemapPath = join(publicDir, 'sitemap.xml');
@@ -68,6 +105,7 @@ export function buildBlog({
     for (const p of rendered) {
       writeFileSync(join(blogDir, `${p.slug}.html`), renderPost(p));
       files.push(`blog/${p.slug}.html`);
+      files.push(...copyAssets(p, { postsDir, blogDir, fontsDir }));
     }
   }
   if (approved.length > 0) {
