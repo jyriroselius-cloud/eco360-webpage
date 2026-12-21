@@ -114,6 +114,16 @@ describe('validation fails the build', () => {
     put('with-image', post(), { 'd.svg': SVG, 'd.png': Buffer.alloc(10) });
     expect(() => buildBlog(opts())).toThrow(/already exists next to d\.svg/);
   });
+  it('an SVG that points at another file or URL, or carries script', () => {
+    for (const bad of ['<image href="file:///etc/passwd" width="10" height="10"/>', '<image xlink:href="/etc/hosts"/>', '<image href="https://example.com/x.png"/>', '<rect style="fill:url(https://example.com/x)"/>', '<style>@import url(x.css);</style>', '<script>alert(1)</script>', '<foreignObject/>', '<image href="  ../x.png"/>']) {
+      put('with-image', post(), { 'd.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${bad}</svg>` });
+      expect(() => loadPosts(postsDir), bad).toThrow(/asset "d\.svg"/);
+    }
+  });
+  it('an SVG with internal references and embedded data is fine', () => {
+    put('with-image', post(), { 'd.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><marker id="a"/><style>@font-face{src:url(data:font/woff2;base64,AAAA)}</style></defs><path marker-end="url(#a)" d="M0 0"/><use href="#a"/><image href="data:image/png;base64,AAAA"/></svg>' });
+    expect(() => loadPosts(postsDir)).not.toThrow();
+  });
   it('an external image still needs alt text', () => { put('with-image', post({ image: '', body: '## S\n\n![](https://example.com/x.png)\n' }), null); fails(/has no alt text/); });
 });
 

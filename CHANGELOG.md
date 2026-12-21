@@ -9,7 +9,8 @@
 - Optional front matter `image` (a file name in the post's folder): used as `og:image`, `twitter:image` (new, also set to the default image for other posts) and the JSON-LD Article `image`, and as a card image on the `/blog` index.
 - SVG images also get a PNG copy (1200 px wide) at build, because social sites do not show SVG as a preview. Approach: `@resvg/resvg-js` (devDependency, build time only, prebuilt native binary, no runtime code), with fonts from `templates/fonts/*.ttf` (IBM Plex Mono and Instrument Sans, converted from the site's own woff2 files, SIL OFL) and system fonts off, so the result does not depend on the build machine.
 - `api/blog-approve`: a `blog/*` branch may add or modify files under `content/posts/<slug>/` in addition to `content/posts/<slug>.md`; anything else (including `..` paths and other posts' folders) still stops the publish.
-- Tests: `tests/blog_images.test.js` (15), additions to `tests/blog_approve.test.js` (54). CSP `img-src` already allows `'self'`, unchanged (asserted).
+- An SVG asset must be self-contained (checked at build, because resvg draws it): no `<script>`, `<foreignObject>`, `<!ENTITY`, `@import`, and every `href` / `url()` must be `#id` or an inline `data:` URI (found in the commit security review: an SVG could otherwise make the build read a local file).
+- Tests: `tests/blog_images.test.js` (17), additions to `tests/blog_approve.test.js` (54). CSP `img-src` already allows `'self'`, unchanged (asserted).
 
 ## [2.4.0] — 2026-12-21 (branch `feature/blog-approve-pipeline`, PR open, not merged)
 
