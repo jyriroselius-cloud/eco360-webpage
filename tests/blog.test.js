@@ -46,8 +46,19 @@ describe('draft gate: draftsAllowed()', () => {
 });
 
 describe('no approved post = no blog', () => {
-  it('real repo has no posts and generates nothing', () => {
-    expect(loadPosts(resolve(ROOT, 'content/posts'))).toEqual([]);
+  it('real repo: a main build never renders a draft, and with no approved post generates nothing', () => {
+    const real = loadPosts(resolve(ROOT, 'content/posts'));
+    const drafts = real.filter((p) => p.status !== 'approved');
+    const out = mkdtempSync(join(tmpdir(), 'real-main-'));
+    try {
+      writeFileSync(join(out, 'sitemap.xml'), '<urlset>\n</urlset>\n');
+      const r = buildBlog({ postsDir: resolve(ROOT, 'content/posts'), publicDir: out, templatesDir: resolve(ROOT, 'templates'), manifestPath: join(out, 'm.json'), includeDrafts: false });
+      expect(r.rendered).toBe(real.length - drafts.length);
+      for (const d of drafts) expect(existsSync(join(out, 'blog', `${d.slug}.html`)), `${d.slug} must not render on main`).toBe(false);
+      if (real.every((p) => p.status !== 'approved')) expect(existsSync(join(out, 'blog'))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
   it('zero posts: no /blog output, sitemap and llms.txt byte-identical', () => {
     const r = buildBlog(opts());

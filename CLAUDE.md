@@ -4,6 +4,8 @@
 
 This repo is pushed directly to main (no branches or PRs by default).
 
+**Exception: `blog/*` branches (blog pipeline, 21.12.2026).** A blog draft lives on its own branch `blog/<YYYY-MM-DD>-<slug>` and is merged to main only by the approve endpoint (`api/blog-approve`, after the person who approves has pressed Publish on the confirmation page). Nobody merges or pushes a `blog/*` branch to main by hand, and nothing else on this site moves to branches: everything else stays direct-to-main as above.
+
 - Before every push to main: run `npm test` and push only if it is green.
 - Never chain edit → commit → push in one command unless every step is joined with `&&` (or `set -e`), so a failed step stops the chain.
 - After a push, confirm the Vercel deployment status for that commit (`gh api repos/jyriroselius-cloud/eco360-webpage/commits/<sha>/status` or `vercel ls --prod`), not just the live page.
@@ -20,3 +22,11 @@ This repo is pushed directly to main (no branches or PRs by default).
 - Only `status: approved` is published on main; never add a real post without Jyri's approval. Claims rules: `content/claims-rules.json` (proposal until Jyri approves).
 - `/blog` is 404 while no post is approved. Drafts render only on non-main preview branches.
 
+
+## Blog pipeline (phase 2, 21.12.2026)
+
+- Flow: Claude (or a person) pushes `blog/<YYYY-MM-DD>-<slug>` with `content/posts/<slug>.md` at `status: draft` -> Vercel builds the preview (drafts render only there, with `noindex`) -> when the preview is Ready, `.github/workflows/blog-notify.yml` (GitHub `deployment_status`) runs `scripts/blog-notify.mjs`, which sends a signed request to `POST /api/blog-notify` on production -> production mails "Blog draft for approval: <title>" through Resend -> Publish opens `GET /api/blog-approve?t=<token>` (confirmation page only) -> the POST button sets `status: approved` and merges the branch into main through the GitHub API -> Vercel builds main (`npm run test:build`) and deploys.
+- The link token is HMAC-signed (`BLOG_APPROVE_SECRET`), valid 14 days, and bound to the commit that was previewed: if the branch moved, Publish refuses. The merge happens only if the branch changes `content/posts/<slug>.md` and nothing else (no code, tests, config or other posts), so the pre-push hook is not needed for it; the allow-list is the guard (`api/_lib/blog-const.mjs`).
+- Vercel Production variables: `BLOG_APPROVE_SECRET`, `GITHUB_BLOG_TOKEN` (fine-grained, this repo only, contents: write), `RESEND_API_KEY`, `BLOG_NOTIFY_TO`; optional `BLOG_NOTIFY_CC`, `BLOG_NOTIFY_FROM`, `BLOG_APPROVE_BASE`. GitHub Actions secret: `BLOG_APPROVE_SECRET` only. Never print or commit values.
+- A draft is never published from main: `scripts/build-blog.mjs` renders drafts only for a Vercel preview of a non-main branch (or `--drafts`); production, main and an unknown ref render approved posts only. `tests/blog.test.js` and `tests/blog_approve.test.js` cover it.
+- After an approval merge: once the production deploy of the merge commit is green, run `npm run test:live` and report it (same rule as after any push to main).
