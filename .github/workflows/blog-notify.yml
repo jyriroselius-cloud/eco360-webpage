@@ -2,11 +2,12 @@
 # Why this and not a Vercel deployment webhook or polling: it fires exactly at "Ready" (no timer), it carries the preview URL, it runs from the
 # commit that was deployed (so it is testable on the branch before anything is merged).
 # This project already creates GitHub deployments (checked 21.12.2026: deployment_status carries environment_url), so no Vercel setting changes.
-# GitHub runs deployment_status workflows from the default branch: this file only takes effect once it is on main.
+# A deployment_status workflow runs from the deployed commit, so a blog/* branch that carries this file triggers it (verified 21.12.2026 on the test branch).
 # The mail itself is sent by production (/api/blog-notify, with the Vercel project's RESEND_API_KEY); this job only sends it a signed request.
 # GitHub secret: BLOG_APPROVE_SECRET only (same value as in Vercel). Recipients and sender are Vercel variables: BLOG_NOTIFY_TO, BLOG_NOTIFY_CC, BLOG_NOTIFY_FROM.
-# Security: the script that receives the secret is checked out from the default branch, never from the deployed blog/* branch (which is only read as data
-# with git show); nothing is installed (the script uses only Node built-ins); the secret is given to the last step only; an older deployment of a branch
+# Security: the script that receives the secret is checked out from the default branch, not from the deployed blog/* branch (which is only read as data
+# with git show). The workflow file itself comes from the deployed commit, so anyone who can push a branch can still change it: that is repo write access,
+# which already includes pushing to main. Nothing is installed (the script uses only Node built-ins); the secret is given to the last step only; an older deployment of a branch
 # that has since moved on sends nothing.
 name: Blog draft notification
 on:
