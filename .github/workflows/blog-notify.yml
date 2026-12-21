@@ -1,0 +1,50 @@
+# Approval mail for blog drafts: runs when Vercel reports the preview of a blog/* branch Ready (GitHub deployment_status).
+# Why this and not a Vercel deployment webhook or polling: it fires exactly at "Ready" (no timer), it carries the preview URL, it runs from the
+# commit that was deployed (so it is testable on the branch before anything is merged).
+# This project already creates GitHub deployments (checked 21.12.2026: deployment_status carries environment_url), so no Vercel setting changes.
+# GitHub runs deployment_status workflows from the default branch: this file only takes effect once it is on main.
+# The mail itself is sent by production (/api/blog-notify, with the Vercel project's RESEND_API_KEY); this job only sends it a signed request.
+# GitHub secret: BLOG_APPROVE_SECRET only (same value as in Vercel). Recipients and sender are Vercel variables: BLOG_NOTIFY_TO, BLOG_NOTIFY_CC, BLOG_NOTIFY_FROM.
+# Anyone who can push a blog/* branch can already push to main and edit this workflow, so branch code in this job adds no access beyond repo write;
+# still: nothing is installed (the script uses only Node built-ins), and the secret is given to the last step only.
+name: Blog draft notification
+on:
+  deployment_status:
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Which blog branch is this deployment?
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.deployment.ref }}
+          SHA: ${{ github.event.deployment.sha }}
+        run: |
+          branch=""
+          case "$REF" in blog/*) branch="$REF" ;; esac
+          if [ -z "$branch" ]; then # the ref may be a commit id: ask GitHub which branch has this commit as its head
+            branch=$(gh api "repos/${{ github.repository }}/commits/$SHA/branches-where-head" --jq '.[].name' | grep '^blog/' | head -1 || true)
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "deployment of $SHA: branch '${branch:-none (not a blog branch)}'"
+      - if: steps.branch.outputs.branch != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 2
+      - if: steps.branch.outputs.branch != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask production to send the approval mail
+        if: steps.branch.outputs.branch != ''
+        env:
+          BLOG_BRANCH: ${{ steps.branch.outputs.branch }}
+          PREVIEW_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          BLOG_APPROVE_SECRET: ${{ secrets.BLOG_APPROVE_SECRET }}
+        run: node scripts/blog-notify.mjs

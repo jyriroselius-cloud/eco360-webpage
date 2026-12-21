@@ -1,5 +1,15 @@
 # Changelog — eco360-webpage
 
+## [2.4.0] — 2026-12-21 (branch `feature/blog-approve-pipeline`, PR open, not merged)
+
+### Blog pipeline phase 2: approval by link (Jyri brief, 21.12.2026)
+
+- `api/blog-approve`: HMAC-signed link (`BLOG_APPROVE_SECRET`, 14 days, bound to the previewed commit). GET shows "Publish <title>?" and never writes; POST sets `status: approved` on the branch (one commit, only `content/posts/<slug>.md`) and merges `blog/*` into main through the GitHub API (`GITHUB_BLOG_TOKEN`). Stale branch, a branch that changes anything else, a merge conflict or GitHub being unreachable give a clear message and no crash.
+- `api/blog-notify` + `.github/workflows/blog-notify.yml` + `scripts/blog-notify.mjs`: when a `blog/*` preview is Ready (GitHub `deployment_status`), a signed request (10-minute window) makes production send "Blog draft for approval: <title>" from noreply@eco360.ai with Resend. The GitHub side holds only `BLOG_APPROVE_SECRET`. Preview links are limited to this project's own `eco360-webpage-*-jyriroselius-clouds-projects.vercel.app` origins.
+- `tests/blog_approve.test.js` (50 checks): signature, expiry, wrong branch pattern, draft gate, GET never merges, POST, merge-failure paths, notify signature/window/allow-list, CSP.
+- `tests/blog.test.js`: the real-repo test checks that a main build never renders a draft, instead of asserting there are no posts at all.
+- `CLAUDE.md`: `blog/*` exception and pipeline notes. CSP unchanged (the approve page needs inline styles and same-origin form posts, both already allowed).
+
 ## [2.3.0] — 2026-12-19
 
 ### The page leads with the BoM flow; widget removed (Jyri, 19.12.2026)
