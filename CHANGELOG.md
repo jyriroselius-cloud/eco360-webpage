@@ -9,7 +9,8 @@
 - `npm run blog:feedback` (`scripts/blog-feedback.mjs`, read-only): lists the open `blog-feedback` issues with the feedback (marked untrusted) and the current post text for the revising agent; `npm run blog:feedback -- --verify <blog/branch>` checks a revision touches only the post file and its asset folder (added/modified) and the post is still `draft`.
 - Feedback is data: it cannot override the claims rules, add unsourced figures or capability claims, change other files, approve or publish (stated in the issue, the script output and CLAUDE.md; the file list is also enforced by the approve endpoint).
 - GitHub token: **Issues: Read and write** is needed in addition to Contents: Read and write.
-- Tests: `tests/blog_feedback.test.js` (23).
+- `blog:feedback` prints the untrusted text between delimiters that carry a random per-run nonce, so a feedback text cannot fake its own end marker (found in the commit security review).
+- Tests: `tests/blog_feedback.test.js` (24).
 
 ## [2.5.0] — 2026-12-21
 
