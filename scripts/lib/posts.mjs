@@ -88,13 +88,34 @@ export const assetName = (src) => {
   return ASSET_NAME_RE.test(s) ? s : null;
 };
 
-/** An SVG is drawn at build time (PNG copy) and shown to visitors: it must be self-contained. Nothing may point at another file or URL. */
+/** The text of an SVG as the renderer will read it: plain UTF-8 only (no gzip, no UTF-16, no NUL bytes). Returns { text } or { problem }. */
+export function svgText(buf) {
+  const bytes = Buffer.isBuffer(buf) ? buf : Buffer.from(String(buf), 'utf8');
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) return { problem: 'compressed SVG (svgz) is not allowed' };
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return { problem: 'not valid UTF-8 text' }; }
+  text = text.replace(/^\uFEFF/, '');
+  if (text.includes('\u0000')) return { problem: 'contains NUL bytes (UTF-16?)' };
+  if (!/^\s*(<\?xml|<!--|<!DOCTYPE|<svg)/i.test(text)) return { problem: 'does not start like an SVG file' };
+  return { text };
+}
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', sol: '/', period: '.', Tab: '\t', NewLine: '\n' };
+/** Character references resolved the way an XML/HTML parser would, so that "&#x66;ile:" is checked as "file:". */
+const decodeRefs = (s) => s
+  .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
+  .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Math.min(parseInt(d, 10), 0x10ffff)))
+  .replace(/&([A-Za-z]+);/g, (m, n) => NAMED[n] ?? m);
+
+/** An SVG is drawn at build time (PNG copy) and shown to visitors: it must be self-contained. Nothing may point at another file or URL.
+ *  Checked on the raw text and on the text with character references resolved; any reference that survives is refused. */
 export function svgProblems(svg) {
   const out = [];
-  if (/<\s*script|<\s*foreignObject|<!ENTITY|@import/i.test(svg)) out.push('script, foreignObject, entity and @import are not allowed');
-  for (const m of svg.matchAll(/\b(?:xlink:)?href\s*=\s*["']\s*([^"']*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference href="${m[1].slice(0, 40)}"`);
-  for (const m of svg.matchAll(/url\(\s*["']?\s*([^)"']*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference url(${m[1].slice(0, 40)})`);
-  return out;
+  for (const s of [svg, decodeRefs(svg)]) {
+    if (/<\s*script|<\s*foreignObject|<!ENTITY|@import/i.test(s)) out.push('script, foreignObject, entity and @import are not allowed');
+    for (const m of s.matchAll(/\b(?:xlink:)?href\s*=\s*["']?\s*([^"'>\s]*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference href="${m[1].slice(0, 40)}"`);
+    for (const m of s.matchAll(/url\(\s*["']?\s*([^)"']*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference url(${m[1].slice(0, 40)})`);
+  }
+  return [...new Set(out)];
 }
 
 /** Images of a post: every relative markdown image needs alt text and an existing file in content/posts/<slug>/; assets are svg/png/webp up to 500 KB. */
@@ -110,7 +131,10 @@ export function checkAssets(post, dir) {
     const size = statSync(join(folder, f.name)).size;
     if (size > ASSET_MAX_BYTES) err(`asset "${f.name}" is ${Math.ceil(size / 1024)} KB (max 500 KB)`);
     post.assets.push(f.name);
-    if (ext === '.svg') for (const m of svgProblems(readFileSync(join(folder, f.name), 'utf8'))) err(`asset "${f.name}": ${m}`);
+    if (ext === '.svg') {
+      const s = svgText(readFileSync(join(folder, f.name)));
+      for (const m of s.problem ? [s.problem] : svgProblems(s.text)) err(`asset "${f.name}": ${m}`);
+    }
   }
   const have = new Set(post.assets);
   if (post.image && !have.has(post.image)) err(`front matter image "${post.image}" is not a file in content/posts/${post.slug}/`);

@@ -3,7 +3,7 @@
 // For every draft post that the deployed commit added or changed it POSTs a signed request to /api/blog-notify (api/blog-notify.mjs), which
 // reads the post from GitHub and sends the mail with the Vercel project's RESEND_API_KEY. GitHub holds only BLOG_APPROVE_SECRET.
 // Env: BLOG_BRANCH, PREVIEW_URL, BLOG_APPROVE_SECRET; optional BLOG_NOTIFY_URL (default https://eco360.ai/api/blog-notify),
-// BLOG_NOTIFY_BASE (default HEAD~1; the revision the commit is compared with, to re-send for an older commit). --dry-run sends nothing.
+// BLOG_NOTIFY_BASE (default: the merge base with origin/main; the revision the commit is compared with). --dry-run sends nothing.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,9 @@ const url = process.env.BLOG_NOTIFY_URL || 'https://eco360.ai/api/blog-notify';
 const sha = process.env.BLOG_SHA || execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 if (!SHA_RE.test(sha)) die(`BLOG_SHA "${sha}" is not a commit id`);
 const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' });
-const changed = git('diff', '--name-only', '--diff-filter=AM', process.env.BLOG_NOTIFY_BASE || `${sha}~1`, sha, '--', 'content/posts').split('\n').filter((f) => /^content\/posts\/[a-z0-9-]+\.md$/.test(f));
+// Posts the branch adds or changes compared with main (not just the last commit: the last commit may be a merge of main into the branch).
+const mergeBase = () => { try { return git('merge-base', 'origin/main', sha).trim(); } catch { return `${sha}~1`; } };
+const changed = git('diff', '--name-only', '--diff-filter=AM', process.env.BLOG_NOTIFY_BASE || mergeBase(), sha, '--', 'content/posts').split('\n').filter((f) => /^content\/posts\/[a-z0-9-]+\.md$/.test(f));
 const drafts = changed.filter((file) => postFacts(git('show', `${sha}:${file}`))?.status === 'draft'); // approved or removed posts need no approval
 if (drafts.length && !dry && !process.env.BLOG_APPROVE_SECRET) die('BLOG_APPROVE_SECRET is not set (GitHub secret). No mail requested.'); // only a commit that carries a draft needs it: a branch without a draft must not turn red
 
