@@ -1,0 +1,27 @@
+# Mail "Blog publish failed: <title>" when the Production deploy of a "Publish blog post ..." merge fails (GitHub deployment_status state failure/error).
+# Same arrangement as blog-notify.yml: this job only sends a signed request to /api/blog-publish-failed; production sends the mail with the Vercel project's RESEND_API_KEY.
+# The script that holds the secret is checked out from the default branch. GitHub secret: BLOG_APPROVE_SECRET (already set for blog-notify).
+# Note: if the failed deploy is the one that carries THIS workflow's own fix, it may not run; the endpoint ignores any commit that is not a publish commit.
+name: Blog publish failed
+on:
+  deployment_status:
+permissions:
+  contents: read
+jobs:
+  failed:
+    if: (github.event.deployment_status.state == 'failure' || github.event.deployment_status.state == 'error') && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask production to send the failure mail
+        env:
+          BLOG_SHA: ${{ github.event.deployment.sha }}
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          BLOG_APPROVE_SECRET: ${{ secrets.BLOG_APPROVE_SECRET }}
+        run: node scripts/blog-publish-failed.mjs

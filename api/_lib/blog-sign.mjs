@@ -42,6 +42,20 @@ export function signNotify(fields, secret) {
   return mac(secret, notifyInput(fields)).toString('hex');
 }
 
+// ---- signature of a "publish deploy failed" request (GitHub Action -> /api/blog-publish-failed); own label, so it can never stand in for a notify request.
+const failedInput = (f) => ['blog-publish-failed', f.ts, f.sha, f.deploymentUrl].join('\n');
+export function signFailed(fields, secret) {
+  if (!secret || String(secret).length < 16) throw new Error('BLOG_APPROVE_SECRET is missing or shorter than 16 characters');
+  return mac(secret, failedInput(fields)).toString('hex');
+}
+export function verifyFailed(fields, sig, secret, now = Date.now()) {
+  if (!secret || String(secret).length < 16) return { ok: false, reason: 'secret' };
+  if (!/^[0-9a-f]{64}$/.test(String(sig || ''))) return { ok: false, reason: 'signature' };
+  if (!crypto.timingSafeEqual(Buffer.from(sig, 'hex'), mac(secret, failedInput(fields)))) return { ok: false, reason: 'signature' };
+  if (!/^\d{13}$/.test(String(fields.ts)) || Math.abs(now - Number(fields.ts)) > NOTIFY_MAX_AGE_MS) return { ok: false, reason: 'expired' };
+  return { ok: true };
+}
+
 /** { ok: true } or { ok: false, reason: 'secret' | 'signature' | 'expired' }. Never throws. */
 export function verifyNotify(fields, sig, secret, now = Date.now()) {
   if (!secret || String(secret).length < 16) return { ok: false, reason: 'secret' };

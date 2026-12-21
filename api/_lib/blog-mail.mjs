@@ -47,3 +47,22 @@ export function composeFeedbackMail({ title, slug, branch, sha, text, issueUrl }
 </body></html>`;
   return { from: env.BLOG_NOTIFY_FROM || DEFAULT_FROM, to, ...(cc.length ? { cc } : {}), subject, text: plain, html };
 }
+
+/** "Blog publish failed: <title>": the production deploy of a publish merge did not finish. Pure composition. */
+export function composeFailedMail({ title, slug, sha, deploymentUrl }, env = process.env) {
+  const { to, cc } = recipients(env);
+  const subject = `Blog publish failed: ${String(title).replace(/[\r\n]+/g, ' ')}`;
+  const text = [
+    `The post "${title}" was approved and merged into main, but the production deploy failed, so it is NOT live on eco360.ai yet.`, '',
+    `Commit: ${sha}`, `Failed deployment: ${deploymentUrl}`, '',
+    'The site keeps serving the previous version. Ask Simo to look at the build log and fix it; the post itself is already on main.',
+  ].join('\n');
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;max-width:36rem;line-height:1.5;color:#111">
+<p style="margin:0 0 4px;color:#b00020;font-size:13px">Blog publish failed</p>
+<h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>
+<p>The post was approved and merged into main, but the production deploy failed, so it is <strong>not live</strong> on eco360.ai yet. The site keeps serving the previous version.</p>
+<p style="font-size:13px;color:#555">Commit ${esc(sha.slice(0, 7))} · slug ${esc(slug)}<br>Failed deployment: ${esc(deploymentUrl)}</p>
+<p>Ask Simo to look at the build log and fix it; the post itself is already on main.</p>
+</body></html>`;
+  return { from: env.BLOG_NOTIFY_FROM || DEFAULT_FROM, to, ...(cc.length ? { cc } : {}), subject, text, html };
+}

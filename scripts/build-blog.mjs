@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPosts, svgText } from './lib/posts.mjs';
-import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, socialName } from './lib/render.mjs';
+import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, socialName, addLinks, stripLinks } from './lib/render.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -96,6 +96,8 @@ export function buildBlog({
   const llmsPath = join(publicDir, 'llms.txt');
   let sitemap = existsSync(sitemapPath) ? stripBlock(readFileSync(sitemapPath, 'utf8')) : null;
   let llms = existsSync(llmsPath) ? stripLlms(readFileSync(llmsPath, 'utf8')) : null;
+  const homePath = join(publicDir, 'index.html');
+  let home = existsSync(homePath) ? stripLinks(readFileSync(homePath, 'utf8')) : null;
 
   // 3. Write the new output.
   const files = [];
@@ -115,9 +117,11 @@ export function buildBlog({
     files.push('blog/feed.xml');
     if (sitemap !== null) sitemap = sitemap.replace(/\n<\/urlset>/, `\n${sitemapBlock(approved)}\n</urlset>`);
     if (llms !== null) llms = `${llms.replace(/\n*$/, '\n')}\n${llmsBlock(approved)}`;
+    if (home !== null) home = addLinks(home); // visitors find the blog only while a post is published
   }
   if (sitemap !== null) writeIfChanged(sitemapPath, sitemap);
   if (llms !== null) writeIfChanged(llmsPath, llms);
+  if (home !== null) writeIfChanged(homePath, home);
 
   if (files.length) {
     mkdirSync(dirname(manifestPath), { recursive: true });

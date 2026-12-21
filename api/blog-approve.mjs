@@ -92,7 +92,11 @@ export async function publish({ branch, slug, sha }) {
   }
 
   const merge = await gh('POST', '/merges', { base: 'main', head: commitSha, commit_message: `Publish blog post ${slug} (approved by link)` });
-  if (merge.status === 201) return { ok: true, status: 200, message: 'Published: the branch is merged into main and Vercel is building the site. The post is live in a minute or two.' };
+  if (merge.status === 201) {
+    // The post is on main: the branch has done its job. Best effort; a leftover branch is harmless (its link says "nothing to merge").
+    try { const del = await gh('DELETE', `/git/refs/heads/${refPath(branch)}`); if (del.status !== 204) console.error(`blog-approve: branch ${del.status === 422 ? 'ref refused' : 'not deleted'} (${del.status})`); } catch (e) { console.error(`blog-approve: branch delete ${e.name}`); }
+    return { ok: true, status: 200, message: 'Published: the branch is merged into main and Vercel is building the site. The post is live in a minute or two.' };
+  }
   if (merge.status === 204) return fail(409, 'Main already contains every change of this branch.');
   if (merge.status === 409) return fail(409, 'The merge has a conflict, so nothing was published. The branch has to be updated from main by hand.');
   return fail(502, `The merge failed (${merge.status}).`);

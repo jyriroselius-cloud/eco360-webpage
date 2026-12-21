@@ -99,7 +99,7 @@ describe('helpers', () => {
 
 // ---- fake GitHub ----
 const b64 = (t) => Buffer.from(t).toString('base64');
-function fakeGithub({ status = 'draft', files = [`content/posts/${SLUG}.md`], ahead = 1, mergeStatus = 201, head = SHA, entryStatus = 'modified', previous } = {}) {
+function fakeGithub({ status = 'draft', files = [`content/posts/${SLUG}.md`], ahead = 1, mergeStatus = 201, head = SHA, entryStatus = 'modified', previous, deleteStatus = 204 } = {}) {
   const calls = [];
   globalThis.fetch = vi.fn(async (url, o = {}) => {
     const method = o.method || 'GET';
@@ -115,6 +115,7 @@ function fakeGithub({ status = 'draft', files = [`content/posts/${SLUG}.md`], ah
     if (method === 'POST' && p === '/git/commits') return reply(201, { sha: 'commit1' });
     if (method === 'PATCH' && p === `/git/refs/heads/${BRANCH}`) return reply(200, {});
     if (method === 'POST' && p === '/merges') return reply(mergeStatus, {});
+    if (method === 'DELETE' && p === `/git/refs/heads/${BRANCH}`) return reply(deleteStatus, {});
     return reply(404, {});
   });
   return calls;
@@ -214,7 +215,30 @@ describe('/api/blog-approve: POST publishes', () => {
   it('already approved on the branch: no new commit, only the merge', async () => {
     const calls = fakeGithub({ status: 'approved' });
     expect((await call('POST')).statusCode).toBe(200);
-    expect(writes(calls).map((c) => c.p)).toEqual(['/merges']);
+    expect(writes(calls).map((c) => c.p)).toEqual(['/merges', `/git/refs/heads/${BRANCH}`]);
+  });
+  it('after a successful merge the blog branch is deleted (and only then)', async () => {
+    const calls = fakeGithub();
+    expect((await call('POST')).statusCode).toBe(200);
+    const del = calls.filter((c) => c.method === 'DELETE');
+    expect(del.map((c) => c.p)).toEqual([`/git/refs/heads/${BRANCH}`]);
+    expect(calls.findIndex((c) => c.method === 'DELETE')).toBeGreaterThan(calls.findIndex((c) => c.p === '/merges'));
+    for (const over of [{ mergeStatus: 409 }, { mergeStatus: 204 }, { mergeStatus: 500 }, { ahead: 0 }, { head: 'f'.repeat(40) }]) {
+      const c = fakeGithub(over);
+      await call('POST');
+      expect(c.some((x) => x.method === 'DELETE'), JSON.stringify(over)).toBe(false);
+    }
+  });
+  it('a branch that cannot be deleted does not turn the publish into a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fakeGithub({ deleteStatus: 403 });
+    const r = await call('POST');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toMatch(/Published/);
+  });
+  it('the branch name is a blog/* name by construction: the delete path is the signed branch only', () => {
+    expect(BRANCH_RE.test('main')).toBe(false);
+    expect(BRANCH_RE.test('blog/../main')).toBe(false);
   });
 });
 

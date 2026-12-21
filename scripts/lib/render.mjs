@@ -164,6 +164,27 @@ ${list
 
 export const MARKS = { start: '<!-- blog:start -->', end: '<!-- blog:end -->' };
 
+// Visitor links to /blog on the home page: main nav (desktop + mobile menu) and footer Company column. Each is inserted after a fixed anchor and wrapped in
+// <!-- blog:link -->...<!-- /blog:link --> so the generator can remove them again; they exist only while at least one post is approved.
+export const LINK_MARK = { start: '<!-- blog:link -->', end: '<!-- /blog:link -->' };
+export const NAV_LINKS = [
+  { anchor: '<a class="vh-l4" href="#dpp">DPP</a>', html: '<a class="vh-l5" href="/blog">Blog</a>' },
+  { anchor: '<a href="#dpp">DPP</a>', html: '<a href="/blog">Blog</a>' },
+  { anchor: '<li><a href="#team">Team</a></li>', html: '<li><a href="/blog">Blog</a></li>' },
+  // The desktop nav pill has no free slot between DPP and the Book a demo button: with the Blog link it grows by 60 units to the left (all sizes are in --u units). Between 650 and 860 px the pill already sits close to the logo, so there the nav link is left out (the footer link stays).
+  { anchor: '</head>', before: true, html: '<style>@media (min-width:860px){.vh-nav{width:calc(502*var(--u))}.vh-nav .vh-l5{left:calc(308*var(--u))}}@media (min-width:650px) and (max-width:859.98px){.vh-nav .vh-l5{display:none}}</style>' },
+];
+export const stripLinks = (html) => html.replace(new RegExp(`${LINK_MARK.start}[\\s\\S]*?${LINK_MARK.end}`, 'g'), '');
+/** The home page with the Blog links added. Throws when an anchor is missing or not unique, so a redesign cannot silently drop the links. */
+export function addLinks(html) {
+  let out = stripLinks(html);
+  for (const { anchor, html: link, before } of NAV_LINKS) {
+    if (out.split(anchor).length !== 2) throw new Error(`blog nav: anchor ${anchor} must appear exactly once in public/index.html`);
+    out = out.replace(anchor, () => (before ? `${LINK_MARK.start}${link}${LINK_MARK.end}${anchor}` : `${anchor}${LINK_MARK.start}${link}${LINK_MARK.end}`));
+  }
+  return out;
+}
+
 export function sitemapBlock(approved) {
   const url = (loc, lastmod, freq, prio) =>
     `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${freq}</changefreq>\n    <priority>${prio}</priority>\n  </url>`;

@@ -1,5 +1,14 @@
 # Changelog — eco360-webpage
 
+## [2.7.0] — 2026-12-21
+
+### Blog pipeline: failure mail, branch clean-up, visitor links
+
+- **Publish failed mail.** `.github/workflows/blog-publish-failed.yml` (GitHub `deployment_status`, Production, failure/error) runs `scripts/blog-publish-failed.mjs`, which sends a signed request to the new `POST /api/blog-publish-failed`; production mails "Blog publish failed: <title>" (Resend, same recipients as the approval mail, idempotency key per commit). Only a commit whose message is "Publish blog post <slug> (approved by link)" is mailed (read from GitHub); any other failed deploy answers 409 and sends nothing. The signature has its own label, so a notify signature cannot be replayed.
+- **Branch clean-up.** After a successful publish merge the approve endpoint deletes the `blog/*` branch (best effort; a failure to delete never fails the publish; nothing is deleted when the merge fails or finds nothing to merge). The token's Contents: Read and write covers it.
+- **Blog links for visitors**, only while at least one post is approved (the generator adds them to `public/index.html` at build and removes them when none is left, like the sitemap block; the committed page has none): main nav after DPP (desktop and mobile menu) and the footer Company column. The desktop pill grows by 60 units to make room (from 860 px; between 650 and 860 px the nav link is left out because the pill already sits next to the logo there, the footer link stays). The build throws if an anchor in the page is missing. No "latest posts" block on the home page until there are three posts.
+- Tests: `tests/blog_nav_failed.test.js`; `tests/blog_approve.test.js` covers the branch deletion.
+
 ## [2.6.0] — 2026-12-21
 
 ### Blog pipeline: "Request changes" (Jyri decision 21.12.2026)
