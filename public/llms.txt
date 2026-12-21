@@ -27,3 +27,9 @@ sales@eco360.ai · https://eco360.ai/
 
 ## Terms
 Content may be quoted with attribution to ECO360 (eco360.ai).
+
+<!-- blog:start -->
+## Blog
+- All articles: https://eco360.ai/blog (feed: https://eco360.ai/blog/feed.xml)
+- [What an IMDS request from an automotive customer actually asks for — and where suppliers lose time](https://eco360.ai/blog/imds-request-what-it-asks-for): A plain walk-through of an IMDS material data request: what the customer fixes, what you must supply, and the steps where the answer stalls.
+<!-- blog:end -->

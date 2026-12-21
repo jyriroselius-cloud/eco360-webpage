@@ -32,3 +32,18 @@ export function composeMail({ title, ingress, previewUrl, approveUrl, expiresOn 
 </body></html>`;
   return { from: env.BLOG_NOTIFY_FROM || DEFAULT_FROM, to, ...(cc.length ? { cc } : {}), subject, text, html };
 }
+
+/** The copy of the approver's feedback for the owner. Pure composition; the text is escaped in the HTML part. */
+export function composeFeedbackMail({ title, slug, branch, sha, text, issueUrl }, env = process.env) {
+  const { to, cc } = recipients(env);
+  const subject = `Blog feedback: ${String(title).replace(/[\r\n]+/g, ' ')}`;
+  const where = issueUrl ? `GitHub issue: ${issueUrl}` : 'The GitHub issue could not be created: this mail is the only copy.';
+  const plain = [`The approver asked for changes to a blog draft: ${title}`, '', `Branch: ${branch}`, `Slug: ${slug}`, `Previewed commit: ${sha}`, where, '', 'Feedback:', '', text].join('\n');
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;max-width:36rem;line-height:1.5;color:#111">
+<p style="margin:0 0 4px;color:#555;font-size:13px">Blog feedback</p>
+<h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>
+<p style="font-size:13px;color:#555">Branch ${esc(branch)} · slug ${esc(slug)} · commit ${esc(sha.slice(0, 7))}<br>${issueUrl ? `<a href="${esc(issueUrl)}">GitHub issue</a>` : 'The GitHub issue could not be created: this mail is the only copy.'}</p>
+<pre style="white-space:pre-wrap;font:inherit;background:#f4f4f5;padding:12px;border-radius:6px">${esc(text)}</pre>
+</body></html>`;
+  return { from: env.BLOG_NOTIFY_FROM || DEFAULT_FROM, to, ...(cc.length ? { cc } : {}), subject, text: plain, html };
+}

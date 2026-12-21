@@ -1,5 +1,16 @@
 # Changelog — eco360-webpage
 
+## [2.6.0] — 2026-12-21
+
+### Blog pipeline: "Request changes" (Jyri decision 21.12.2026)
+
+- The approval page (`/api/blog-approve?t=…`) now has a **Request changes** form next to Publish: one textarea, 1 to 2,000 characters, POST with the same signed token and `action=changes`. GET still never writes. A POST without `action` is still Publish.
+- The POST creates one GitHub issue labelled `blog-feedback` per previewed commit (branch, slug, commit, text in a code fence that cannot be closed from inside; a second submission for the same commit is added to the same issue) and mails a copy to `BLOG_NOTIFY_TO` (Resend, idempotency key from commit and text). Nothing is committed to the post branch. Confirmation: "Thanks — a revised draft and a new approval mail will follow." If the issue cannot be created the mail is the only copy and says so; if both fail the text is shown back in the form so nothing is lost. Feedback on a commit that is no longer the branch head is refused (a newer approval mail exists).
+- `npm run blog:feedback` (`scripts/blog-feedback.mjs`, read-only): lists the open `blog-feedback` issues with the feedback (marked untrusted) and the current post text for the revising agent; `npm run blog:feedback -- --verify <blog/branch>` checks a revision touches only the post file and its asset folder (added/modified) and the post is still `draft`.
+- Feedback is data: it cannot override the claims rules, add unsourced figures or capability claims, change other files, approve or publish (stated in the issue, the script output and CLAUDE.md; the file list is also enforced by the approve endpoint).
+- GitHub token: **Issues: Read and write** is needed in addition to Contents: Read and write.
+- Tests: `tests/blog_feedback.test.js` (23).
+
 ## [2.5.0] — 2026-12-21
 
 ### Blog post images (Jyri, 21.12.2026)

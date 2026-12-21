@@ -1,17 +1,23 @@
 // /api/blog-approve : publish a blog draft from the approval mail.
 //   GET  ?t=<signed token>  shows a confirmation page ("Publish <title>?") with a POST button. A GET never changes anything
 //                           (mail scanners and link previews open links; they must not be able to publish).
+//   POST t=<token> action=changes feedback=<text>   "Request changes": the text (1 to 2,000 characters) becomes one GitHub issue labelled blog-feedback
+//                           (one per previewed commit) and a copy goes to BLOG_NOTIFY_TO by e-mail. Nothing is committed to the post branch.
 //   POST t=<signed token>   sets "status: approved" in content/posts/<slug>.md on the branch (one commit) and merges the branch
 //                           into main through the GitHub API (env GITHUB_BLOG_TOKEN). Vercel then builds and deploys main.
 // Token: HMAC-SHA256 (env BLOG_APPROVE_SECRET), valid 14 days, bound to the commit that was previewed; wrong or expired = 403.
 // The branch must be blog/* and may change the post's own markdown file and the files of its own asset folder content/posts/<slug>/, nothing else (generated pages are not in git here).
 import { verifyToken } from './_lib/blog-sign.mjs';
 import { isPostBranchFile } from './_lib/blog-const.mjs';
-import { gh, decode, refPath, postFacts } from './_lib/blog-github.mjs';
+import { gh, decode, refPath, postFacts, cleanFeedback, saveFeedback, MAX_FEEDBACK } from './_lib/blog-github.mjs';
+import { composeFeedbackMail } from './_lib/blog-mail.mjs';
+import crypto from 'node:crypto';
 
 export { postFacts };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const changesForm = (t, text) => `<h2 style="font-size:1.1rem;margin-top:2.5rem">Not ready? Request changes</h2><p>Say what should change. A revised draft and a new approval mail will follow. Nothing is published.</p><form method="post" action="/api/blog-approve"><input type="hidden" name="t" value="${esc(t)}"><input type="hidden" name="action" value="changes"><textarea name="feedback" rows="8" maxlength="${MAX_FEEDBACK}" required style="width:100%;box-sizing:border-box;font:inherit;padding:.6rem;border:1px solid #999;border-radius:6px">${esc(text)}</textarea><p style="font-size:.85rem;color:#555">At most ${MAX_FEEDBACK} characters.</p><button type="submit" style="font:inherit;font-weight:700;padding:.7rem 1.4rem;border:1px solid #333;border-radius:6px;background:#fff;color:#111;cursor:pointer">Request changes</button></form>`;
 
 function page(res, status, title, body) {
   res.statusCode = status;
@@ -92,6 +98,45 @@ export async function publish({ branch, slug, sha }) {
   return fail(502, `The merge failed (${merge.status}).`);
 }
 
+/** "Request changes": issue + e-mail copy. Either one is enough to keep the feedback; if both fail the text is shown back so it is not lost. */
+export async function requestChanges({ branch, slug, sha }, rawText) {
+  const c = cleanFeedback(rawText);
+  if (c.error === 'empty') return { status: 400, title: 'Nothing to send', message: 'Write what should change, then send it.', keep: '' };
+  if (c.error === 'too_long') return { status: 400, title: 'Too long', message: `Feedback can be at most ${MAX_FEEDBACK} characters. Shorten it and send again.`, keep: String(rawText).slice(0, 20000) };
+  const keep = c.text;
+  const head = await gh('GET', `/git/ref/heads/${refPath(branch)}`);
+  if (head.status === 404) return { status: 404, title: 'Not sent', message: 'The branch no longer exists. It has probably been published or deleted already.', keep };
+  if (head.status !== 200) return { status: 502, title: 'Not sent', message: `GitHub did not answer (${head.status}). Copy your text and try again in a minute.`, keep };
+  if (head.json.object.sha !== sha) return { status: 409, title: 'This link is out of date', message: 'The branch has new commits since the preview, so there is a newer approval mail. Use the link in that mail. Your text is below if you want to copy it.', keep };
+  const post = await readPost({ ref: sha, slug });
+  if (post.gone) return { status: 404, title: 'Not sent', message: 'The post file is not on the branch any more.', keep };
+  if (post.error) return { status: 502, title: 'Not sent', message: post.error, keep };
+  if (post.status === 'approved') return { status: 409, title: 'Already approved', message: 'This post is already marked approved, so there is nothing to revise.', keep };
+
+  const ctx = { branch, slug, sha, title: post.title };
+  let issue = { ok: false };
+  try { issue = await saveFeedback(ctx, c.text); } catch (e) { console.error(`blog-approve: issue ${e.name}`); }
+  if (!issue.ok) console.error(`blog-approve: the feedback issue was not saved (${issue.status ?? 'error'})`);
+  let mailed = false;
+  if (process.env.RESEND_API_KEY && String(process.env.BLOG_NOTIFY_TO || '').trim()) {
+    try {
+      const mail = composeFeedbackMail({ ...ctx, text: c.text, issueUrl: issue.ok ? issue.url : '' });
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `blog-feedback-${sha}-${crypto.createHash('sha256').update(c.text).digest('hex').slice(0, 16)}` },
+        body: JSON.stringify(mail),
+        signal: AbortSignal.timeout(15000),
+      });
+      const j = await r.json().catch(() => ({}));
+      mailed = r.ok;
+      if (r.ok) console.log(`blog-approve: feedback copy sent for ${slug} (${sha.slice(0, 7)}), Resend id ${j.id || '?'}${issue.ok ? `, issue #${issue.number}` : ''}`);
+      else console.error(`blog-approve: Resend answered ${r.status}: ${j.name || '?'}`);
+    } catch (e) { console.error(`blog-approve: mail ${e.name}`); }
+  }
+  if (!issue.ok && !mailed) return { status: 502, title: 'Not sent', message: 'The feedback could not be saved. Nothing was lost on your side: copy your text below and try again in a minute.', keep };
+  return { status: 200, ok: true, title: 'Thank you', message: 'Thanks — a revised draft and a new approval mail will follow.' };
+}
+
 function formBody(req) {
   const b = req.body;
   if (typeof b === 'string') return Object.fromEntries(new URLSearchParams(b));
@@ -114,7 +159,12 @@ async function handle(req, res) {
     if (post.gone) return page(res, 404, 'Post not found', '<p>The branch has already been published or deleted.</p>');
     if (post.error) return page(res, 502, 'Error', `<p>${esc(post.error)}</p>`);
     if (post.status === 'approved') return page(res, 200, 'Already approved', `<p>“${esc(post.title)}” is already marked approved.</p>`);
-    return page(res, 200, `Publish ${post.title}?`, `<p>The post <strong>${esc(post.title)}</strong> is marked approved and the branch <code>${esc(v.branch)}</code> is merged into main. The page goes live on eco360.ai.</p><form method="post" action="/api/blog-approve"><input type="hidden" name="t" value="${esc(t)}"><button type="submit" style="font:inherit;font-weight:700;padding:.7rem 1.4rem;border:0;border-radius:6px;background:#0B6E4F;color:#fff;cursor:pointer">Publish</button></form>`);
+    return page(res, 200, `Publish ${post.title}?`, `<p>The post <strong>${esc(post.title)}</strong> is marked approved and the branch <code>${esc(v.branch)}</code> is merged into main. The page goes live on eco360.ai.</p><form method="post" action="/api/blog-approve"><input type="hidden" name="t" value="${esc(t)}"><input type="hidden" name="action" value="publish"><button type="submit" style="font:inherit;font-weight:700;padding:.7rem 1.4rem;border:0;border-radius:6px;background:#0B6E4F;color:#fff;cursor:pointer">Publish</button></form>${changesForm(t, '')}`);
+  }
+  if (formBody(req).action === 'changes') {
+    const r = await requestChanges(v, formBody(req).feedback);
+    if (r.ok) return page(res, 200, r.title, `<p>${esc(r.message)}</p>`);
+    return page(res, r.status, r.title, `<p>${esc(r.message)}</p>${changesForm(t, r.keep)}`);
   }
   const r = await publish(v);
   return page(res, r.status, r.ok ? 'Published' : 'Not published', `<p>${esc(r.message)}</p>`);

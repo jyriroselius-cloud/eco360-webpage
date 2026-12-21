@@ -5,7 +5,8 @@
     "test": "node scripts/build-blog.mjs && vitest run",
     "test:build": "node scripts/build-blog.mjs && vitest run --exclude tests/headers.test.js --exclude tests/redirects.test.js",
     "test:live": "vitest run tests/headers.test.js tests/redirects.test.js",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "blog:feedback": "node scripts/blog-feedback.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
