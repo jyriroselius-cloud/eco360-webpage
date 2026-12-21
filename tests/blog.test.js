@@ -10,8 +10,9 @@ import { loadPosts } from '../scripts/lib/posts.mjs';
 
 const ROOT = process.cwd();
 const FIX = resolve(ROOT, 'tests/fixtures/blog');
-const realSitemap = readFileSync(resolve(ROOT, 'public/sitemap.xml'), 'utf8');
-const realLlms = readFileSync(resolve(ROOT, 'public/llms.txt'), 'utf8');
+// The build that runs before the tests may already have written the blog block (once a real post is approved), so the baseline is the hand-written file without it.
+const realSitemap = readFileSync(resolve(ROOT, 'public/sitemap.xml'), 'utf8').replace(/[ \t]*<!-- blog:start -->[\s\S]*?<!-- blog:end -->\n?/, '');
+const realLlms = readFileSync(resolve(ROOT, 'public/llms.txt'), 'utf8').replace(/\n<!-- blog:start -->[\s\S]*?<!-- blog:end -->\n?/, '');
 const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const FIVE = ['https://eco360.ai/', 'https://eco360.ai/about', 'https://eco360.ai/claim-methodology', 'https://eco360.ai/privacy', 'https://eco360.ai/terms'];
 

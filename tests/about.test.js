@@ -116,8 +116,8 @@ describe('/about — reititys, sitemap, llms.txt, footer', () => {
     expect(r).toMatchObject({ destination: '/about', permanent: true });
   });
 
-  it('sitemap listaa /about (yhteensä 5 URLia)', () => {
-    const urls = [...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  it('sitemap listaa /about (yhteensä 5 URLia, blogilohkon URLit eivät lasketa)', () => {
+    const urls = [...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => !/^https:\/\/eco360\.ai\/blog(\/|$)/.test(u));
     expect(urls).toContain('https://eco360.ai/about');
     expect(urls).toHaveLength(5);
   });
