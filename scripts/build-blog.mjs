@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSyn
 import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadPosts } from './lib/posts.mjs';
+import { loadPosts, svgText } from './lib/posts.mjs';
 import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, socialName } from './lib/render.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,7 +55,9 @@ function copyAssets(p, { postsDir, blogDir, fontsDir }) {
     // build-time only (devDependency, no runtime code): resvg draws the SVG with the site's own fonts from templates/fonts (system fonts are off, so the build machine does not matter)
     const { Resvg } = createRequire(import.meta.url)('@resvg/resvg-js');
     const fontFiles = existsSync(fontsDir) ? readdirSync(fontsDir).filter((f) => f.endsWith('.ttf')).map((f) => join(fontsDir, f)) : [];
-    const png = new Resvg(readFileSync(join(postsDir, p.slug, p.image)), {
+    const svg = svgText(readFileSync(join(postsDir, p.slug, p.image)));
+    if (svg.problem) throw new Error(`${p.file}: ${p.image}: ${svg.problem}`);
+    const png = new Resvg(svg.text, { // the text that was checked is the text that is drawn
       fitTo: { mode: 'width', value: 1200 },
       background: '#0A111A',
       font: { loadSystemFonts: false, fontFiles, defaultFontFamily: 'IBM Plex Mono' },

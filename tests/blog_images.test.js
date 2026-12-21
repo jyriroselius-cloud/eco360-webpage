@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { buildBlog } from '../scripts/build-blog.mjs';
 import { loadPosts } from '../scripts/lib/posts.mjs';
 
@@ -119,6 +120,23 @@ describe('validation fails the build', () => {
       put('with-image', post(), { 'd.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${bad}</svg>` });
       expect(() => loadPosts(postsDir), bad).toThrow(/asset "d\.svg"/);
     }
+  });
+  it('the checked text is the drawn text: gzip, UTF-16, NUL bytes and character-reference tricks are refused', () => {
+    const body = (h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${h}</svg>`;
+    const gz = gzipSync(Buffer.from(body('<image href="file:///etc/passwd"/>')));
+    put('with-image', post(), { 'd.svg': gz }); expect(() => loadPosts(postsDir), 'gzip').toThrow(/compressed SVG/);
+    put('with-image', post(), { 'd.svg': Buffer.from(body('<rect/>'), 'utf16le') }); expect(() => loadPosts(postsDir), 'utf16').toThrow(/asset "d\.svg"/);
+    put('with-image', post(), { 'd.svg': Buffer.from([0xff, 0xfe, 0x3c, 0x00]) }); expect(() => loadPosts(postsDir), 'bad utf8').toThrow(/asset "d\.svg"/);
+    put('with-image', post(), { 'd.svg': 'not an svg at all' }); expect(() => loadPosts(postsDir)).toThrow(/does not start like an SVG/);
+    for (const bad of ['<image href="&#x66;ile:///etc/passwd"/>', '<image href="&#102;ile:///etc/passwd"/>', '<image href="fil&#101;:///etc/passwd"/>', '<image href="&sol;etc&sol;passwd"/>', '<image href=file:///etc/passwd/>', '<rect style="fill:u&#114;l(file:///x)"/>', '<image x:href="/etc/hosts" xmlns:x="http://www.w3.org/1999/xlink"/>']) {
+      put('with-image', post(), { 'd.svg': body(bad) });
+      expect(() => loadPosts(postsDir), bad).toThrow(/asset "d\.svg"/);
+    }
+  });
+  it('the builder refuses a compressed SVG even if the loader was skipped', () => {
+    put('with-image', post(), { 'd.svg': SVG });
+    writeFileSync(join(postsDir, 'with-image', 'd.svg'), gzipSync(Buffer.from(SVG)));
+    expect(() => buildBlog(opts())).toThrow(/compressed SVG|asset "d\.svg"/);
   });
   it('an SVG with internal references and embedded data is fine', () => {
     put('with-image', post(), { 'd.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><marker id="a"/><style>@font-face{src:url(data:font/woff2;base64,AAAA)}</style></defs><path marker-end="url(#a)" d="M0 0"/><use href="#a"/><image href="data:image/png;base64,AAAA"/></svg>' });
