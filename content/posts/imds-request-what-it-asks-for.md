@@ -3,7 +3,7 @@ title: "What an IMDS request from an automotive customer actually asks for — a
 slug: imds-request-what-it-asks-for
 date: 2026-12-21
 description: "A plain walk-through of an IMDS material data request: what the customer fixes, what you must supply, and the steps where the answer stalls."
-status: draft
+status: approved
 image: imds-request-round-trip.svg
 sources:
   - https://public.mdsystem.com/documents/d/imds-public-pages/imds_usermanual_15-4_en
