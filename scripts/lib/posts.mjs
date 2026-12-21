@@ -88,6 +88,15 @@ export const assetName = (src) => {
   return ASSET_NAME_RE.test(s) ? s : null;
 };
 
+/** An SVG is drawn at build time (PNG copy) and shown to visitors: it must be self-contained. Nothing may point at another file or URL. */
+export function svgProblems(svg) {
+  const out = [];
+  if (/<\s*script|<\s*foreignObject|<!ENTITY|@import/i.test(svg)) out.push('script, foreignObject, entity and @import are not allowed');
+  for (const m of svg.matchAll(/\b(?:xlink:)?href\s*=\s*["']\s*([^"']*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference href="${m[1].slice(0, 40)}"`);
+  for (const m of svg.matchAll(/url\(\s*["']?\s*([^)"']*)/gi)) if (!/^(#|data:)/i.test(m[1].trim())) out.push(`external reference url(${m[1].slice(0, 40)})`);
+  return out;
+}
+
 /** Images of a post: every relative markdown image needs alt text and an existing file in content/posts/<slug>/; assets are svg/png/webp up to 500 KB. */
 export function checkAssets(post, dir) {
   const errors = [];
@@ -101,6 +110,7 @@ export function checkAssets(post, dir) {
     const size = statSync(join(folder, f.name)).size;
     if (size > ASSET_MAX_BYTES) err(`asset "${f.name}" is ${Math.ceil(size / 1024)} KB (max 500 KB)`);
     post.assets.push(f.name);
+    if (ext === '.svg') for (const m of svgProblems(readFileSync(join(folder, f.name), 'utf8'))) err(`asset "${f.name}": ${m}`);
   }
   const have = new Set(post.assets);
   if (post.image && !have.has(post.image)) err(`front matter image "${post.image}" is not a file in content/posts/${post.slug}/`);
