@@ -4,6 +4,7 @@ slug: imds-request-what-it-asks-for
 date: 2026-12-21
 description: "A plain walk-through of an IMDS material data request: what the customer fixes, what you must supply, and the steps where the answer stalls."
 status: draft
+image: imds-request-round-trip.svg
 sources:
   - https://public.mdsystem.com/documents/d/imds-public-pages/imds_usermanual_15-4_en
   - https://public.mdsystem.com/en/web/imds-public-pages/new2imds
@@ -41,6 +42,8 @@ So a request for one component is in practice a request for a tree: the componen
 ## Where the time goes
 
 The process steps are short. The delays sit between them.
+
+![A flow of five request statuses: New, Received, Working, Waiting for acceptance and Completed. A red arrow labelled Rejected, reason required, leads from Waiting for acceptance back to Working.](imds-request-round-trip.svg)
 
 **1. The data is not in one place.** The tree needs masses and material descriptions for every part in the component. Your ERP knows the bill of materials. It rarely knows the material grade, the surface treatment or the substance content of what you buy in. Purchased components usually need their own sheet from your own supplier, and you wait for it before you can finish yours.
 
