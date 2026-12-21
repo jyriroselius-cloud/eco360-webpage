@@ -59,8 +59,8 @@ async function handle(req, res) {
   } catch (e) { console.error(`blog-notify: ${e.name}`); return reply(res, 502, { ok: false, error: 'send' }); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.error(`blog-notify: Resend answered ${r.status}: ${j.name || '?'} ${String(j.message || '').slice(0, 200)}`); return reply(res, 502, { ok: false, error: 'send' }); }
-  console.log(`blog-notify: sent for ${f.slug} (${f.sha.slice(0, 7)}) to ${mail.to.join(', ')}${mail.cc ? ` cc ${mail.cc.join(', ')}` : ''}, Resend id ${j.id || '?'}`);
-  return reply(res, 200, { ok: true, to: mail.to, ...(mail.cc ? { cc: mail.cc } : {}) });
+  console.log(`blog-notify: sent for ${f.slug} (${f.sha.slice(0, 7)}), ${mail.to.length + (mail.cc ? mail.cc.length : 0)} recipient(s), Resend id ${j.id || '?'}`); // no addresses in logs or in the answer
+  return reply(res, 200, { ok: true, id: j.id || null });
 }
 
 export default async function handler(req, res) {

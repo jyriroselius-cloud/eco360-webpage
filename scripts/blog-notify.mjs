@@ -5,10 +5,9 @@
 // Env: BLOG_BRANCH, PREVIEW_URL, BLOG_APPROVE_SECRET; optional BLOG_NOTIFY_URL (default https://eco360.ai/api/blog-notify),
 // BLOG_NOTIFY_BASE (default HEAD~1; the revision the commit is compared with, to re-send for an older commit). --dry-run sends nothing.
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { signNotify, BRANCH_RE } from '../api/_lib/blog-sign.mjs';
+import { signNotify, BRANCH_RE, SHA_RE } from '../api/_lib/blog-sign.mjs';
 import { isAllowedPreviewUrl } from '../api/_lib/blog-const.mjs';
 import { postFacts } from '../api/_lib/blog-github.mjs';
 
@@ -23,9 +22,11 @@ try { preview = new URL(process.env.PREVIEW_URL || '').origin; } catch { /* chec
 if (!isAllowedPreviewUrl(preview)) die(`PREVIEW_URL "${process.env.PREVIEW_URL}" is not an allowed preview host (eco360-webpage-*-jyriroselius-clouds-projects.vercel.app)`);
 const url = process.env.BLOG_NOTIFY_URL || 'https://eco360.ai/api/blog-notify';
 
-const changed = execFileSync('git', ['-C', ROOT, 'diff', '--name-only', '--diff-filter=AM', process.env.BLOG_NOTIFY_BASE || 'HEAD~1', 'HEAD', '--', 'content/posts'], { encoding: 'utf8' }).split('\n').filter((f) => /^content\/posts\/[a-z0-9-]+\.md$/.test(f));
-const sha = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const drafts = changed.filter((file) => postFacts(fs.readFileSync(path.join(ROOT, file), 'utf8'))?.status === 'draft'); // approved or removed posts need no approval
+const sha = process.env.BLOG_SHA || execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+if (!SHA_RE.test(sha)) die(`BLOG_SHA "${sha}" is not a commit id`);
+const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' });
+const changed = git('diff', '--name-only', '--diff-filter=AM', process.env.BLOG_NOTIFY_BASE || `${sha}~1`, sha, '--', 'content/posts').split('\n').filter((f) => /^content\/posts\/[a-z0-9-]+\.md$/.test(f));
+const drafts = changed.filter((file) => postFacts(git('show', `${sha}:${file}`))?.status === 'draft'); // approved or removed posts need no approval
 if (drafts.length && !dry && !process.env.BLOG_APPROVE_SECRET) die('BLOG_APPROVE_SECRET is not set (GitHub secret). No mail requested.'); // only a commit that carries a draft needs it: a branch without a draft must not turn red
 
 let sent = 0;
@@ -36,7 +37,7 @@ for (const file of drafts) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...fields, sig: signNotify(fields, process.env.BLOG_APPROVE_SECRET) }), signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) die(`${url} answered ${r.status} ${j.error || ''}${r.status === 503 ? ' (production is missing BLOG_APPROVE_SECRET, GITHUB_BLOG_TOKEN or RESEND_API_KEY)' : ''}${r.status === 404 && !j.error ? ' (the endpoint is not deployed on production yet)' : ''}`);
-  console.log(`blog-notify: mail for "${slug}" sent to ${j.to.join(', ')}${j.cc ? ` cc ${j.cc.join(', ')}` : ''}`);
+  console.log(`blog-notify: mail for "${slug}" sent`);
   sent++;
 }
 console.log(sent ? `blog-notify: ${sent} request(s)${dry ? ' (dry run)' : ''}` : 'blog-notify: no draft post in this commit, nothing to send');

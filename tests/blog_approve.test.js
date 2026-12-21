@@ -73,6 +73,12 @@ describe('helpers', () => {
     expect(approveMarkdown(MD.replace('draft\n---', 'approved\n---'))).toBeNull();
     expect(approveMarkdown(MD.replace('---\n\nBody', 'status: draft\n---\n\nBody'))).toBeNull();
   });
+  it('approveMarkdown keeps replacement patterns literal ($&, $1, $\') in the front matter', () => {
+    const tricky = MD.replace('"The lead of the test post."', () => '"Costs $& and $1 and $\' and $` here"');
+    const a = approveMarkdown(tricky);
+    expect(a).toBe(tricky.replace('status: draft\n---', () => 'status: approved\n---'));
+    expect(a).toContain('Costs $& and $1 and $\' and $` here');
+  });
   it('postFacts', () => expect(postFacts(MD)).toEqual({ title: '[TESTI] Post', status: 'draft', description: 'The lead of the test post.' }));
   it('mail: subject, lead, preview link, Publish button, escaping, recipients from env only', () => {
     const env = { BLOG_NOTIFY_TO: 'to@example.com', BLOG_NOTIFY_CC: 'cc@example.com, TO@example.com' };
@@ -314,7 +320,8 @@ describe('/api/blog-notify: signed request from the GitHub Action', () => {
   it('sends the mail with production\'s own Resend key and a working Publish link', async () => {
     const r = await send();
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ ok: true, to: ['to@example.com'] });
+    expect(r.json).toEqual({ ok: true, id: 'em_1' }); // no addresses in the answer
+    expect(JSON.stringify(r.json)).not.toMatch(/@/);
     expect(resendCalls()).toHaveLength(1);
     const m = resendCalls()[0];
     expect(m.headers.Authorization).toBe('Bearer re_test');
@@ -388,6 +395,7 @@ describe('/api/blog-notify: signed request from the GitHub Action', () => {
   it('recipients: BLOG_NOTIFY_CC adds a copy', async () => {
     process.env.BLOG_NOTIFY_CC = 'cc@example.com';
     await send();
+    expect(console.log.mock.calls.flat().join('\n')).not.toMatch(/@/); // no addresses in the log either
     expect([resendCalls()[0].body.to, resendCalls()[0].body.cc]).toEqual([['to@example.com'], ['cc@example.com']]);
   });
 });

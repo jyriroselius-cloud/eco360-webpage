@@ -29,7 +29,8 @@ export function approveMarkdown(md) {
   const lines = fm[1].match(/^status:[ \t]*draft[ \t]*$/gm) || [];
   if (lines.length !== 1) return null;
   const block = fm[1].replace(/^status:[ \t]*draft[ \t]*$/m, 'status: approved');
-  return md.slice(0, fm.index) + md.slice(fm.index).replace(fm[1], block);
+  const start = fm.index + fm[0].indexOf(fm[1]); // by position, not by pattern: '$&' or '$1' in the front matter must stay literal
+  return md.slice(0, start) + block + md.slice(start + fm[1].length);
 }
 
 async function readPost({ ref, slug }) {
