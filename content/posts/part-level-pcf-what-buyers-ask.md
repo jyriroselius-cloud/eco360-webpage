@@ -4,6 +4,7 @@ slug: part-level-pcf-what-buyers-ask
 date: 2026-12-22
 description: "What a product carbon footprint for one part covers, which boundary applies to a part you make, and what a buyer needs next to the number."
 status: approved
+image: part-level-pcf-what-buyers-ask.svg
 sources:
   - https://ghgprotocol.org/product-standard
   - https://GHGprotocol.org/sites/default/files/standards/Product-Life-Cycle-Accounting-Reporting-Standard-EReader_041613_0.pdf
@@ -45,6 +46,8 @@ The Product Standard defines **primary data** as data from specific processes in
 For everything upstream you will often rely on secondary data, such as an emission factor for a steel grade or for a supplier's region, until your own suppliers send their numbers.
 
 The standard also names five ways to judge data quality: technological, geographical and temporal representativeness, completeness and reliability. For significant processes, it requires a descriptive statement on the data sources and data quality. In practice, a careful buyer will ask what each part of your number rests on, not only for the number itself.
+
+![A flow from a buyer's request for the PCF of one part number. The request fixes two things: a cradle-to-gate boundary and a unit of one piece or one kilogram. The number rests on primary data from your own processes and secondary data for upstream inputs. What goes back is the number with its boundary, unit, method, process map, allocation rule and the source and date of each input. A red path marks a number sent alone, which is hard to use downstream.](part-level-pcf-what-buyers-ask.svg)
 
 ## What to send back
 
