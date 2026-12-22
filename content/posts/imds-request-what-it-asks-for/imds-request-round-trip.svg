@@ -14,28 +14,28 @@
 </defs>
 <rect width="720" height="986" fill="#0A111A"/>
 <text class="s" x="40" y="68" font-size="38" fill="#F2F7FA">IMDS request: the round trip</text>
-<rect x="40" y="120" width="500" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
+<rect x="40" y="120" width="480" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
 <text class="s" x="62" y="166" font-size="30" fill="#F2F7FA">New</text>
 <text class="m" x="62" y="206" font-size="26" fill="#8FA3B8">Customer creates the request</text>
-<path d="M290 222 V250" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
-<rect x="40" y="254" width="500" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
+<path d="M280 222 V250" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="254" width="480" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
 <text class="s" x="62" y="300" font-size="30" fill="#F2F7FA">Received</text>
 <text class="m" x="62" y="340" font-size="26" fill="#8FA3B8">The request reaches you</text>
-<path d="M290 356 V384" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
-<rect x="40" y="388" width="500" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
+<path d="M280 356 V384" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="388" width="480" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
 <text class="s" x="62" y="434" font-size="30" fill="#F2F7FA">Working</text>
 <text class="m" x="62" y="474" font-size="26" fill="#8FA3B8">You create or assign an MDS</text>
-<path d="M290 490 V518" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
-<rect x="40" y="522" width="500" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
+<path d="M280 490 V518" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="522" width="480" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
 <text class="s" x="62" y="568" font-size="30" fill="#F2F7FA">Waiting for acceptance</text>
 <text class="m" x="62" y="608" font-size="26" fill="#8FA3B8">You send the MDS</text>
-<path d="M290 624 V652" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
-<rect x="40" y="656" width="500" height="100" rx="14" fill="#5BD469" stroke="#5BD469" stroke-width="2"/>
+<path d="M280 624 V652" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="656" width="480" height="100" rx="14" fill="#5BD469" stroke="#5BD469" stroke-width="2"/>
 <text class="s" x="62" y="702" font-size="30" fill="#0A111A">Completed</text>
 <text class="m" x="62" y="742" font-size="26" fill="#0A111A">Customer accepts the MDS</text>
-<path d="M542 572 H630 V438 H548" stroke="#E85A6A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
-<rect x="546" y="481" width="168" height="48" rx="24" fill="#0A111A" stroke="#E85A6A" stroke-width="2"/>
-<text class="s" x="630" y="515" font-size="28" text-anchor="middle" fill="#E85A6A">Rejected</text>
+<path d="M522 572 H614 V438 H528" stroke="#E85A6A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<rect x="536" y="481" width="156" height="48" rx="24" fill="#0A111A" stroke="#E85A6A" stroke-width="2"/>
+<text class="s" x="614" y="515" font-size="28" text-anchor="middle" fill="#E85A6A">Rejected</text>
 <text class="m" x="40" y="800" font-size="26" fill="#F2F7FA">A reason is required.</text>
 <text class="m" x="40" y="834" font-size="26" fill="#F2F7FA">Back to Working: correct the</text>
 <text class="m" x="40" y="868" font-size="26" fill="#F2F7FA">MDS, send it again.</text>
