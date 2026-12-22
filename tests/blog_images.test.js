@@ -35,44 +35,51 @@ beforeEach(() => {
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('build output', () => {
-  it('copies the assets, rewrites the relative path, sets og:image / twitter:image / JSON-LD to the PNG copy of the SVG', () => {
+  it('copies the assets, rewrites the relative path; the diagram stays the index card, og:image / twitter:image / JSON-LD use the generated title card', () => {
     put('with-image', post());
     const r = buildBlog(opts());
-    expect(r.files).toEqual(expect.arrayContaining(['blog/with-image/d.svg', 'blog/with-image/d.png']));
+    expect(r.files).toEqual(expect.arrayContaining(['blog/with-image/d.svg', 'blog/with-image/social-card.png']));
+    expect(r.files).not.toContain('blog/with-image/d.png'); // no PNG copy of the diagram any more
     const html = pub('blog/with-image.html');
     expect(html).toContain('<img src="/blog/with-image/d.svg" alt="A diagram of the loop" loading="lazy">');
-    expect(html).toContain('<meta property="og:image" content="https://eco360.ai/blog/with-image/d.png">');
-    expect(html).toContain('<meta name="twitter:image" content="https://eco360.ai/blog/with-image/d.png">');
-    expect(html).toContain('"image": "https://eco360.ai/blog/with-image/d.png"');
-    const png = readFileSync(join(publicDir, 'blog/with-image/d.png'));
+    expect(html).toContain('<meta property="og:image" content="https://eco360.ai/blog/with-image/social-card.png">');
+    expect(html).toContain('<meta name="twitter:image" content="https://eco360.ai/blog/with-image/social-card.png">');
+    expect(html).toContain('"image": "https://eco360.ai/blog/with-image/social-card.png"');
+    expect(pub('blog/index.html')).toContain('<img src="/blog/with-image/d.svg" alt="" loading="lazy">'); // the index card shows the diagram
+    const png = readFileSync(join(publicDir, 'blog/with-image/social-card.png'));
     expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     expect(png.readUInt32BE(16)).toBe(1200); // IHDR width
+    expect(png.readUInt32BE(20)).toBe(630); // IHDR height
     expect(png.length).toBeLessThan(500 * 1024);
   });
-  it('the PNG is really drawn (not an empty canvas)', () => {
-    put('with-image', post());
+  it('every post gets its own title card, with or without a front matter image; the card shows the title (different titles give different cards)', () => {
+    put('plain', post({ slug: 'plain', image: '', body: '## S\n\nText.\n' }), null);
+    put('other', post({ slug: 'other', image: '', body: '## S\n\nText.\n' }).replace('title: "T other"', 'title: "A much longer title that has to wrap over several lines on the card, because it is long"'), null);
     buildBlog(opts());
-    const png = readFileSync(join(publicDir, 'blog/with-image/d.png'));
-    const blank = (() => { const s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#0A111A"/></svg>'; writeFileSync(join(postsDir, 'with-image', 'd.svg'), s); buildBlog(opts()); return readFileSync(join(publicDir, 'blog/with-image/d.png')); })();
-    expect(png.length).toBeGreaterThan(blank.length + 200);
+    const a = readFileSync(join(publicDir, 'blog/plain/social-card.png'));
+    const b = readFileSync(join(publicDir, 'blog/other/social-card.png'));
+    expect(a.equals(b)).toBe(false);
+    for (const png of [a, b]) { expect(png.readUInt32BE(16)).toBe(1200); expect(png.length).toBeGreaterThan(8 * 1024); } // drawn, not an empty canvas
+    expect(pub('blog/plain.html')).toContain('property="og:image" content="https://eco360.ai/blog/plain/social-card.png"');
+    expect(pub('blog/plain.html')).toContain('name="twitter:image" content="https://eco360.ai/blog/plain/social-card.png"');
+    expect(pub('blog/index.html').match(/class="thumb"/g) ?? []).toHaveLength(0); // no front matter image: no card image on the index
   });
-  it('a PNG image is used as it is (no copy), the index card shows it, other pages keep the default og:image', () => {
+  it('a post file named social-card.png is refused (the name belongs to the generated card)', () => {
+    put('with-image', post(), { 'd.svg': SVG, 'social-card.png': Buffer.from('x') });
+    expect(() => buildBlog(opts())).toThrow(/social-card\.png is generated/);
+  });
+  it('a PNG image is used as it is (no copy) and shown on the index card; the card is the og:image', () => {
     const png = readFileSync(resolve(ROOT, 'public/apple-touch-icon.png'));
     put('png-post', post({ slug: 'png-post', image: 'p.png', body: '## S\n\n![Alt](./p.png)\n' }), { 'p.png': png });
-    put('plain', post({ slug: 'plain', image: '', body: '## S\n\nText.\n' }), null);
     buildBlog(opts());
-    expect(walk(join(publicDir, 'blog/png-post'))).toEqual(['p.png']);
-    expect(pub('blog/png-post.html')).toContain('content="https://eco360.ai/blog/png-post/p.png"');
-    expect(pub('blog/plain.html')).toContain('property="og:image" content="https://eco360.ai/og-image-1200x630.png"');
-    expect(pub('blog/plain.html')).toContain('name="twitter:image" content="https://eco360.ai/og-image-1200x630.png"');
-    const idx = pub('blog/index.html');
-    expect(idx).toContain('<img src="/blog/png-post/p.png" alt="" loading="lazy">');
-    expect(idx.match(/class="thumb"/g)).toHaveLength(1); // the post without image has no card image
+    expect(walk(join(publicDir, 'blog/png-post'))).toEqual(['p.png', 'social-card.png']);
+    expect(pub('blog/png-post.html')).toContain('content="https://eco360.ai/blog/png-post/social-card.png"');
+    expect(pub('blog/index.html')).toContain('<img src="/blog/png-post/p.png" alt="" loading="lazy">');
   });
   it('a second build removes the files of a post that is gone, including its folder', () => {
     put('with-image', post());
     buildBlog(opts());
-    expect(existsSync(join(publicDir, 'blog/with-image/d.png'))).toBe(true);
+    expect(existsSync(join(publicDir, 'blog/with-image/social-card.png'))).toBe(true);
     rmSync(join(postsDir, 'with-image.md'));
     rmSync(join(postsDir, 'with-image'), { recursive: true });
     buildBlog(opts());
@@ -110,10 +117,6 @@ describe('validation fails the build', () => {
   it('exactly 500 KB is fine', () => {
     put('with-image', post(), { 'd.svg': SVG, 'ok.png': Buffer.alloc(500 * 1024) });
     expect(() => loadPosts(postsDir)).not.toThrow();
-  });
-  it('an SVG image whose PNG name is already an asset', () => {
-    put('with-image', post(), { 'd.svg': SVG, 'd.png': Buffer.alloc(10) });
-    expect(() => buildBlog(opts())).toThrow(/already exists next to d\.svg/);
   });
   it('an SVG that points at another file or URL, or carries script', () => {
     for (const bad of ['<image href="file:///etc/passwd" width="10" height="10"/>', '<image xlink:href="/etc/hosts"/>', '<image href="https://example.com/x.png"/>', '<rect style="fill:url(https://example.com/x)"/>', '<style>@import url(x.css);</style>', '<script>alert(1)</script>', '<foreignObject/>', '<image href="  ../x.png"/>']) {

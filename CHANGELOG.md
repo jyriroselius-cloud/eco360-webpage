@@ -1,5 +1,14 @@
 # Changelog — eco360-webpage
 
+## [2.8.0] — 2026-12-22
+
+### Blog: social title cards, phone-readable diagrams
+
+- **Title card per post** (`scripts/lib/card.mjs`): 1200×630 PNG `blog/<slug>/social-card.png` (dark, green accent, Instrument Sans title wrapped by measured width, "eco360.ai/blog" in IBM Plex Mono; resvg + repo fonts). It is the og:image, twitter:image and JSON-LD image of every post. The front matter `image` (the diagram) stays the card on the /blog index. The PNG copy of the diagram is no longer made; an asset named `social-card.png` is refused.
+- **Diagram rule** (CLAUDE.md): portrait, viewBox 720 wide, at most ~1100 tall, no text under 26 px, top to bottom, at most ~6 boxes. `tests/blog_diagram_rule.test.js` fails the build for a viewBox wider than 800 / taller than 1100 or a font-size under 26.
+- Both published diagrams redrawn to the rule with the same content: `imds-request-round-trip.svg`, `part-level-pcf-what-buyers-ask.svg` (on a 390 px screen ~0.5x instead of ~0.3x).
+- Tests: `tests/blog_images.test.js` (card per post, og/twitter/JSON-LD, name clash), `tests/blog_diagram_rule.test.js`.
+
 ## [2.7.1] — 2026-12-22
 
 ### Blog approval: publishing is idempotent, no double submit

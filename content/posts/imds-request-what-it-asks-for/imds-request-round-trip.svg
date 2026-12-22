@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 986" width="720" height="986" role="img" aria-labelledby="t d">
 <title id="t">IMDS request round trip</title>
 <desc id="d">A request moves from New to Received, Working, Waiting for acceptance and Completed. If the customer rejects the MDS, a reason is required and the request goes back from Waiting for acceptance to Working.</desc>
 <defs>
@@ -8,40 +8,37 @@
 .s{font-family:'Instrument Sans',system-ui,sans-serif;font-weight:700}
 .m{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;font-weight:400}
 </style>
-<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8FA3B8"/></marker>
-<marker id="r" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E85A6A"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8FA3B8"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5BD469"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E85A6A"/></marker>
 </defs>
-<rect width="1200" height="630" fill="#0A111A"/>
-<text class="s" x="80" y="92" font-size="34" fill="#F2F7FA">IMDS request: the round trip</text>
-<text class="m" x="80" y="126" font-size="16" fill="#8FA3B8">Request statuses, from the customer's request to an accepted MDS</text>
-
-<rect x="80" y="235" width="176" height="90" rx="12" fill="#101B27" stroke="#2A3C50" stroke-width="1.5"/>
-<text class="s" x="168.0" y="288" font-size="22" text-anchor="middle" fill="#F2F7FA">New</text>
-<text class="m" x="168.0" y="201" font-size="14" text-anchor="middle" fill="#8FA3B8">Customer creates the</text>
-<text class="m" x="168.0" y="221" font-size="14" text-anchor="middle" fill="#8FA3B8">request</text>
-<path d="M262 280.0 H290" stroke="#8FA3B8" stroke-width="2" fill="none" marker-end="url(#a)"/>
-<rect x="296" y="235" width="176" height="90" rx="12" fill="#101B27" stroke="#2A3C50" stroke-width="1.5"/>
-<text class="s" x="384.0" y="288" font-size="22" text-anchor="middle" fill="#F2F7FA">Received</text>
-<text class="m" x="384.0" y="201" font-size="14" text-anchor="middle" fill="#8FA3B8">The request reaches</text>
-<text class="m" x="384.0" y="221" font-size="14" text-anchor="middle" fill="#8FA3B8">you</text>
-<path d="M478 280.0 H506" stroke="#8FA3B8" stroke-width="2" fill="none" marker-end="url(#a)"/>
-<rect x="512" y="235" width="176" height="90" rx="12" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
-<text class="s" x="600.0" y="288" font-size="22" text-anchor="middle" fill="#F2F7FA">Working</text>
-<text class="m" x="600.0" y="201" font-size="14" text-anchor="middle" fill="#8FA3B8">You create or</text>
-<text class="m" x="600.0" y="221" font-size="14" text-anchor="middle" fill="#8FA3B8">assign an MDS</text>
-<path d="M694 280.0 H722" stroke="#8FA3B8" stroke-width="2" fill="none" marker-end="url(#a)"/>
-<rect x="728" y="235" width="176" height="90" rx="12" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
-<text class="s" x="816.0" y="275" font-size="22" text-anchor="middle" fill="#F2F7FA">Waiting for</text><text class="s" x="816.0" y="303" font-size="22" text-anchor="middle" fill="#F2F7FA">acceptance</text>
-<text class="m" x="816.0" y="201" font-size="14" text-anchor="middle" fill="#8FA3B8">You send the MDS</text>
-<path d="M910 280.0 H938" stroke="#8FA3B8" stroke-width="2" fill="none" marker-end="url(#a)"/>
-<rect x="944" y="235" width="176" height="90" rx="12" fill="#5BD469" stroke="#5BD469" stroke-width="1.5"/>
-<text class="s" x="1032.0" y="288" font-size="22" text-anchor="middle" fill="#0A111A">Completed</text>
-<text class="m" x="1032.0" y="201" font-size="14" text-anchor="middle" fill="#8FA3B8">Customer accepts the</text>
-<text class="m" x="1032.0" y="221" font-size="14" text-anchor="middle" fill="#8FA3B8">MDS</text>
-<path d="M816.0 329 C816.0 475 600.0 475 600.0 335" stroke="#E85A6A" stroke-width="5" fill="none" stroke-linecap="round" marker-end="url(#r)"/>
-<rect x="538.0" y="437" width="340" height="42" rx="21" fill="#0A111A" stroke="#E85A6A" stroke-width="2"/>
-<text class="s" x="708.0" y="465" font-size="20" text-anchor="middle" fill="#E85A6A">Rejected (reason required)</text>
-<text class="m" x="708.0" y="513" font-size="15" text-anchor="middle" fill="#F2F7FA">Back to Working: correct the MDS, send it again</text>
-<text class="m" x="708.0" y="539" font-size="15" text-anchor="middle" fill="#E85A6A">The costly loop</text>
-<text class="m" x="80" y="590" font-size="13" fill="#8FA3B8">Source: IMDS User Manual 15.4, section 4.3 (MDS Request)</text>
+<rect width="720" height="986" fill="#0A111A"/>
+<text class="s" x="40" y="68" font-size="38" fill="#F2F7FA">IMDS request: the round trip</text>
+<rect x="40" y="120" width="500" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
+<text class="s" x="62" y="166" font-size="30" fill="#F2F7FA">New</text>
+<text class="m" x="62" y="206" font-size="26" fill="#8FA3B8">Customer creates the request</text>
+<path d="M290 222 V250" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="254" width="500" height="100" rx="14" fill="#101B27" stroke="#2A3C50" stroke-width="2"/>
+<text class="s" x="62" y="300" font-size="30" fill="#F2F7FA">Received</text>
+<text class="m" x="62" y="340" font-size="26" fill="#8FA3B8">The request reaches you</text>
+<path d="M290 356 V384" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="388" width="500" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
+<text class="s" x="62" y="434" font-size="30" fill="#F2F7FA">Working</text>
+<text class="m" x="62" y="474" font-size="26" fill="#8FA3B8">You create or assign an MDS</text>
+<path d="M290 490 V518" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="522" width="500" height="100" rx="14" fill="#101B27" stroke="#E85A6A" stroke-width="2"/>
+<text class="s" x="62" y="568" font-size="30" fill="#F2F7FA">Waiting for acceptance</text>
+<text class="m" x="62" y="608" font-size="26" fill="#8FA3B8">You send the MDS</text>
+<path d="M290 624 V652" stroke="#8FA3B8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="40" y="656" width="500" height="100" rx="14" fill="#5BD469" stroke="#5BD469" stroke-width="2"/>
+<text class="s" x="62" y="702" font-size="30" fill="#0A111A">Completed</text>
+<text class="m" x="62" y="742" font-size="26" fill="#0A111A">Customer accepts the MDS</text>
+<path d="M542 572 H630 V438 H548" stroke="#E85A6A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<rect x="546" y="481" width="168" height="48" rx="24" fill="#0A111A" stroke="#E85A6A" stroke-width="2"/>
+<text class="s" x="630" y="515" font-size="28" text-anchor="middle" fill="#E85A6A">Rejected</text>
+<text class="m" x="40" y="800" font-size="26" fill="#F2F7FA">A reason is required.</text>
+<text class="m" x="40" y="834" font-size="26" fill="#F2F7FA">Back to Working: correct the</text>
+<text class="m" x="40" y="868" font-size="26" fill="#F2F7FA">MDS, send it again.</text>
+<text class="m" x="40" y="910" font-size="26" fill="#E85A6A">The costly loop</text>
+<text class="m" x="40" y="960" font-size="26" fill="#8FA3B8">Source: IMDS User Manual 15.4, §4.3</text>
 </svg>

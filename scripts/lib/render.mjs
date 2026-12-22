@@ -6,10 +6,10 @@ const ORG = { '@id': `${SITE}/#org` };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const postUrl = (p) => `${SITE}/blog/${p.slug}`;
+import { CARD_NAME } from './card.mjs';
 export const DEFAULT_IMAGE = `${SITE}/og-image-1200x630.png`;
-/** SVG cannot be an og:image (social sites do not show it): the generator writes a PNG copy next to it. */
-export const socialName = (image) => (image.toLowerCase().endsWith('.svg') ? image.replace(/\.svg$/i, '.png') : image);
-export const imageUrl = (p) => (p.image ? `${SITE}/blog/${p.slug}/${socialName(p.image)}` : DEFAULT_IMAGE);
+/** og:image / twitter:image / JSON-LD image: the generated title card of every post (scripts/lib/card.mjs). The front matter image (a diagram) is only the card on the /blog index. */
+export const imageUrl = (p) => `${SITE}/blog/${p.slug}/${CARD_NAME}`;
 export function humanDate(date) {
   const [y, m, d] = date.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;

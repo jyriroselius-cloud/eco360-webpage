@@ -11,11 +11,11 @@
 // default) only status: approved is rendered, listed, put in the sitemap or the feed.
 // No rendered post => no /blog index at all (404).
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, readdirSync, rmdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPosts, svgText } from './lib/posts.mjs';
-import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, socialName, addLinks, stripLinks } from './lib/render.mjs';
+import { renderPost, renderIndex, renderFeed, sitemapBlock, llmsBlock, MARKS, addLinks, stripLinks } from './lib/render.mjs';
+import { renderTitleCard, CARD_NAME } from './lib/card.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -41,33 +41,24 @@ function pruneEmpty(dir) {
   if (readdirSync(dir).length === 0) rmdirSync(dir);
 }
 
-/** content/posts/<slug>/* -> public/blog/<slug>/*. An SVG also gets a PNG copy (1200 px wide) because social sites do not show SVG. Returns the manifest paths. */
+/** content/posts/<slug>/* -> public/blog/<slug>/*, plus the generated title card (og:image) of every post. Returns the manifest paths. */
 function copyAssets(p, { postsDir, blogDir, fontsDir }) {
-  if (!p.assets.length) return [];
   const out = join(blogDir, p.slug);
   mkdirSync(out, { recursive: true });
   const written = [];
+  if (p.assets.includes(CARD_NAME)) throw new Error(`${p.file}: ${CARD_NAME} is generated for every post; rename the file in content/posts/${p.slug}/`);
   for (const a of p.assets) {
+    if (a.toLowerCase().endsWith('.svg')) {
+      const svg = svgText(readFileSync(join(postsDir, p.slug, a)));
+      if (svg.problem) throw new Error(`${p.file}: ${a}: ${svg.problem}`);
+    }
     copyFileSync(join(postsDir, p.slug, a), join(out, a));
     written.push(`blog/${p.slug}/${a}`);
   }
-  if (p.image && p.image.toLowerCase().endsWith('.svg')) {
-    // build-time only (devDependency, no runtime code): resvg draws the SVG with the site's own fonts from templates/fonts (system fonts are off, so the build machine does not matter)
-    const { Resvg } = createRequire(import.meta.url)('@resvg/resvg-js');
-    const fontFiles = existsSync(fontsDir) ? readdirSync(fontsDir).filter((f) => f.endsWith('.ttf')).map((f) => join(fontsDir, f)) : [];
-    const svg = svgText(readFileSync(join(postsDir, p.slug, p.image)));
-    if (svg.problem) throw new Error(`${p.file}: ${p.image}: ${svg.problem}`);
-    const png = new Resvg(svg.text, { // the text that was checked is the text that is drawn
-      fitTo: { mode: 'width', value: 1200 },
-      background: '#0A111A',
-      font: { loadSystemFonts: false, fontFiles, defaultFontFamily: 'IBM Plex Mono' },
-    }).render().asPng();
-    if (png.length > 500 * 1024) throw new Error(`${p.file}: the PNG copy of ${p.image} is ${Math.ceil(png.length / 1024)} KB (max 500 KB)`);
-    const name = socialName(p.image);
-    if (p.assets.includes(name)) throw new Error(`${p.file}: ${name} already exists next to ${p.image}; the PNG copy of the SVG would overwrite it`);
-    writeFileSync(join(out, name), png);
-    if (!written.includes(`blog/${p.slug}/${name}`)) written.push(`blog/${p.slug}/${name}`);
-  }
+  const card = renderTitleCard(p.title, fontsDir);
+  if (card.length > 500 * 1024) throw new Error(`${p.file}: the title card is ${Math.ceil(card.length / 1024)} KB (max 500 KB)`);
+  writeFileSync(join(out, CARD_NAME), card);
+  written.push(`blog/${p.slug}/${CARD_NAME}`);
   return written;
 }
 

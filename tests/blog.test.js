@@ -84,7 +84,7 @@ describe('main output with one approved post and one draft', () => {
   });
 
   it('renders index, the approved post, css and feed; never the draft', () => {
-    expect(walk(join(publicDir, 'blog'))).toEqual(['approved-post.html', 'blog.css', 'feed.xml', 'index.html']);
+    expect(walk(join(publicDir, 'blog'))).toEqual(['approved-post.html', 'approved-post/social-card.png', 'blog.css', 'feed.xml', 'index.html']);
   });
   it('a draft never appears anywhere in main output', () => {
     for (const rel of [...walk(join(publicDir, 'blog')).map((f) => `blog/${f}`), 'sitemap.xml', 'llms.txt']) {
