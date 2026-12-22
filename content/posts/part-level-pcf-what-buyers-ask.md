@@ -3,7 +3,7 @@ title: "Part-level PCF: what a buyer means when they ask a subcontractor for a c
 slug: part-level-pcf-what-buyers-ask
 date: 2026-12-22
 description: "What a product carbon footprint for one part covers, which boundary applies to a part you make, and what a buyer needs next to the number."
-status: draft
+status: approved
 sources:
   - https://ghgprotocol.org/product-standard
   - https://GHGprotocol.org/sites/default/files/standards/Product-Life-Cycle-Accounting-Reporting-Standard-EReader_041613_0.pdf
