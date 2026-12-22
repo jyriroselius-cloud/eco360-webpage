@@ -1,5 +1,14 @@
 # Changelog — eco360-webpage
 
+## [2.7.1] — 2026-12-22
+
+### Blog approval: publishing is idempotent, no double submit
+
+- 22.12.2026 08:41 a Publish click succeeded (b42c3be) but the page said "The branch changed while publishing. Open the link again." — a second POST lost the race to the first. `publish()` now re-checks main when the branch lookup, the ref update or the merge fails: if main already has the post with `status: approved`, the answer is **Already published** (200), not an error. Covers a concurrent POST, a POST after the branch was deleted, a merge answering 204, and the GET of the link after the publish (no Publish button for a published post). A lost race polls main for a few seconds (3 × `BLOG_SETTLE_MS`, default 1.2 s) for the winner's merge; if main never gets the post the original error stands.
+- The approval page disables both buttons after the first submit and ignores a second one (one inline script, no external source, CSP unchanged); the forms are plain submit buttons and work without JavaScript. Back/forward reloads the page.
+- Tests: `tests/blog_approve.test.js` (two and three concurrent POSTs = one merge, all answers say published; POST after publish; 204; GET after publish; errors stay errors when main lacks the post; the guard script itself).
+- `content/topics.md`: #13 marked published (`part-level-pcf-what-buyers-ask`).
+
 ## [2.7.0] — 2026-12-21
 
 ### Blog pipeline: failure mail, branch clean-up, visitor links

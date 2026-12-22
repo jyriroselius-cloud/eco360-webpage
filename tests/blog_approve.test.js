@@ -99,15 +99,16 @@ describe('helpers', () => {
 
 // ---- fake GitHub ----
 const b64 = (t) => Buffer.from(t).toString('base64');
-function fakeGithub({ status = 'draft', files = [`content/posts/${SLUG}.md`], ahead = 1, mergeStatus = 201, head = SHA, entryStatus = 'modified', previous, deleteStatus = 204 } = {}) {
+function fakeGithub({ mainStatus = null, status = 'draft', files = [`content/posts/${SLUG}.md`], ahead = 1, mergeStatus = 201, head = SHA, entryStatus = 'modified', previous, deleteStatus = 204 } = {}) {
   const calls = [];
   globalThis.fetch = vi.fn(async (url, o = {}) => {
     const method = o.method || 'GET';
-    const p = new URL(url).pathname.replace('/repos/jyriroselius-cloud/eco360-webpage', '');
+    const u = new URL(url); const p = u.pathname.replace('/repos/jyriroselius-cloud/eco360-webpage', ''); const ref = u.searchParams.get('ref');
     calls.push({ method, p, body: o.body ? JSON.parse(o.body) : null });
     const reply = (s, j) => ({ ok: s < 300, status: s, json: async () => j });
     if (method === 'GET' && p === `/git/ref/heads/${BRANCH}`) return reply(200, { object: { sha: head } });
     if (method === 'GET' && p === `/compare/main...${SHA}`) return reply(200, { ahead_by: ahead, files: files.map((filename) => ({ filename, status: entryStatus, ...(previous ? { previous_filename: previous } : {}) })) });
+    if (method === 'GET' && p === `/contents/content/posts/${SLUG}.md` && ref === 'main') return mainStatus ? reply(200, { sha: 'msha', content: b64(MD.replace('status: draft\n---', `status: ${mainStatus}\n---`)) }) : reply(404, {});
     if (method === 'GET' && p === `/contents/content/posts/${SLUG}.md`) return reply(200, { sha: 'mdsha', content: b64(MD.replace('status: draft\n---', `status: ${status}\n---`)) });
     if (method === 'GET' && p === `/git/commits/${SHA}`) return reply(200, { tree: { sha: 'tree0' } });
     if (method === 'POST' && p === '/git/blobs') return reply(201, { sha: 'blob1' });
@@ -239,6 +240,115 @@ describe('/api/blog-approve: POST publishes', () => {
   it('the branch name is a blog/* name by construction: the delete path is the signed branch only', () => {
     expect(BRANCH_RE.test('main')).toBe(false);
     expect(BRANCH_RE.test('blog/../main')).toBe(false);
+  });
+});
+
+// A stateful fake: the branch, the ref and main move as the calls arrive (two clicks on Publish racing each other).
+function racyGithub({ branchGone = false, merged = false } = {}) {
+  const st = { head: SHA, branch: !branchGone, merged, calls: [] };
+  globalThis.fetch = vi.fn(async (url, o = {}) => {
+    const method = o.method || 'GET'; const u = new URL(url); const p = u.pathname.replace('/repos/jyriroselius-cloud/eco360-webpage', ''); const ref = u.searchParams.get('ref');
+    st.calls.push({ method, p });
+    const reply = (s, j) => ({ ok: s < 300, status: s, json: async () => j });
+    const md = (stt) => b64(MD.replace('status: draft\n---', `status: ${stt}\n---`));
+    if (method === 'GET' && p === `/git/ref/heads/${BRANCH}`) return st.branch ? reply(200, { object: { sha: st.head } }) : reply(404, {});
+    if (method === 'GET' && p === `/compare/main...${SHA}`) return reply(200, { ahead_by: st.merged ? 0 : 1, files: [{ filename: `content/posts/${SLUG}.md`, status: 'modified' }] });
+    if (method === 'GET' && p === `/contents/content/posts/${SLUG}.md`) {
+      if (ref === 'main') return st.merged ? reply(200, { sha: 'm', content: md('approved') }) : reply(404, {});
+      return reply(200, { sha: 'b', content: md(ref === 'commit1' ? 'approved' : 'draft') });
+    }
+    if (method === 'GET' && p === `/git/commits/${SHA}`) return reply(200, { tree: { sha: 'tree0' } });
+    if (method === 'POST' && p === '/git/blobs') return reply(201, { sha: 'blob1' });
+    if (method === 'POST' && p === '/git/trees') return reply(201, { sha: 'tree1' });
+    if (method === 'POST' && p === '/git/commits') return reply(201, { sha: 'commit1' });
+    if (method === 'PATCH' && p === `/git/refs/heads/${BRANCH}`) { if (st.head !== SHA) return reply(422, {}); st.head = 'commit1'; return reply(200, {}); }
+    if (method === 'POST' && p === '/merges') { await new Promise((r) => setTimeout(r, 3)); if (st.merged) return reply(204, {}); st.merged = true; return reply(201, {}); }
+    if (method === 'DELETE' && p === `/git/refs/heads/${BRANCH}`) { st.branch = false; return reply(204, {}); }
+    return reply(404, {});
+  });
+  return st;
+}
+
+describe('/api/blog-approve: publishing is idempotent (a double click is not an error)', () => {
+  beforeEach(() => { process.env.BLOG_SETTLE_MS = '5'; });
+  afterEach(() => { delete process.env.BLOG_SETTLE_MS; });
+  it('two concurrent POSTs: one merge, both answers say published', async () => {
+    const st = racyGithub();
+    const [a, b] = await Promise.all([call('POST'), call('POST')]);
+    expect(st.calls.filter((c) => c.p === '/merges' && c.method === 'POST')).toHaveLength(1);
+    for (const r of [a, b]) { expect(r.statusCode).toBe(200); expect(r.body).toMatch(/published/i); expect(r.body).not.toMatch(/Not published|branch changed/i); }
+    expect([a, b].filter((r) => /<title>Published</.test(r.body))).toHaveLength(1);          // the first click
+    expect([a, b].filter((r) => /<title>Already published</.test(r.body))).toHaveLength(1);  // the one that lost the race
+  });
+  it('three concurrent POSTs: still one merge, nobody sees an error', async () => {
+    const st = racyGithub();
+    const rs = await Promise.all([call('POST'), call('POST'), call('POST')]);
+    expect(st.calls.filter((c) => c.p === '/merges' && c.method === 'POST')).toHaveLength(1);
+    for (const r of rs) { expect(r.statusCode).toBe(200); expect(r.body).toMatch(/published/i); }
+  });
+  it('a POST after the publish (the branch is gone, main has the approved post): "Already published", nothing written', async () => {
+    const st = racyGithub({ branchGone: true, merged: true });
+    const r = await call('POST');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toMatch(/<title>Already published</);
+    expect(st.calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
+  });
+  it('a POST after the publish while the branch still exists (delete failed): "Already published", no second merge', async () => {
+    const st = racyGithub({ merged: true });
+    const r = await call('POST');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toMatch(/<title>Already published</);
+    expect(st.calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
+  });
+  it('merge says 204 (main already has it) and main has the approved post: "Already published"', async () => {
+    fakeGithub({ mergeStatus: 204, mainStatus: 'approved' });
+    const r = await call('POST');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toMatch(/Already published/);
+  });
+  it('the same answers are NOT given when main does not have the post: the errors stay errors', async () => {
+    for (const [over, status] of [[{ mergeStatus: 204 }, 409], [{ head: 'c'.repeat(40) }, 409], [{ ahead: 0, files: [] }, 409], [{ mergeStatus: 409 }, 409]]) {
+      fakeGithub({ ...over, mainStatus: 'draft' });
+      const r = await call('POST');
+      expect(r.statusCode, JSON.stringify(over)).toBe(status);
+      expect(r.body).toMatch(/Not published/);
+    }
+  });
+  it('a lost race whose winner never finishes the merge is reported as the original error, not as success', async () => {
+    const st = racyGithub();
+    st.head = 'other'; // the ref moved (a parallel click) but main never gets the post
+    const r = await call('POST');
+    expect(r.body).not.toMatch(/Already published/);
+  });
+  it('GET after the publish: the link says the post is already published', async () => {
+    racyGithub({ branchGone: true, merged: true });
+    const r = await call('GET');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toMatch(/Already published/);
+  });
+});
+describe('/api/blog-approve: the page cannot be submitted twice', () => {
+  it('the guard script disables every submit button after the first submit and ignores a second one', async () => {
+    fakeGithub();
+    const r = await call('GET');
+    const src = /<script>([\s\S]*?)<\/script>/.exec(r.body)[1];
+    const listeners = {}; const buttons = [{ disabled: false }, { disabled: false }];
+    const env = { document: { addEventListener: (n, f) => { listeners[n] = f; }, querySelectorAll: () => buttons }, window: { addEventListener: () => {} }, location: {}, setTimeout: (f) => f() };
+    new Function('document', 'window', 'location', 'setTimeout', src)(env.document, env.window, env.location, env.setTimeout);
+    let prevented = 0; const ev = { preventDefault: () => { prevented++; } };
+    listeners.submit(ev);
+    expect(buttons.map((b) => b.disabled)).toEqual([true, true]);
+    expect(prevented).toBe(0); // the first submit goes through
+    listeners.submit(ev);
+    expect(prevented).toBe(1); // a second one is stopped
+  });
+  it('without JavaScript the buttons are ordinary submit buttons (the markup does not depend on the script)', async () => {
+    fakeGithub();
+    const r = await call('GET');
+    const noScript = r.body.replace(/<script>[\s\S]*?<\/script>/, '');
+    expect((noScript.match(/<form method="post" action="\/api\/blog-approve">/g) || []).length).toBe(2);
+    expect(noScript).toMatch(/name="action" value="publish"/);
+    expect(noScript).toMatch(/name="action" value="changes"/);
   });
 });
 
@@ -445,10 +555,17 @@ describe('CSP: the approve page needs nothing new', () => {
     expect(csp).toMatch(/frame-ancestors 'none'/);
     expect(csp).not.toMatch(/github|resend/); // the browser never talks to them; the function does
   });
-  it('the page has no script and its only form posts to the same origin', async () => {
+  it('the only script is the double-submit guard (inline, no external source); the forms post to the same origin and work without it', async () => {
     fakeGithub();
     const r = await call('GET');
-    expect(r.body).not.toMatch(/<script/i);
+    const scripts = [...r.body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0][1].trim()).toBe(''); // no src, no attributes
+    expect(scripts[0][2]).toMatch(/disabled/);
+    expect(scripts[0][2]).not.toMatch(/fetch|XMLHttp|src\s*=|innerHTML|eval/);
     expect(r.body).toMatch(/action="\/api\/blog-approve"/);
+    expect(r.body).not.toMatch(/onclick|onsubmit/i);
+    expect((r.body.match(/<form\b/g) || []).length).toBe(2);
+    expect((r.body.match(/<button type="submit"/g) || []).length).toBe(2); // a plain submit button in each form: works with JavaScript off
   });
 });

@@ -15,7 +15,7 @@ Source: vault `07 Marketing/eco360.ai blog - topic list (proposal).md`, approved
 | Order | # | Topic | Status |
 |---|---|---|---|
 | 1 | 1 | IMDS request walk-through — speaks directly to the buyer named in the hero | published 21.12.2026 — `imds-request-what-it-asks-for` |
-| 2 | 13 | Part-level PCF — the second half of the hero promise | open — next |
+| 2 | 13 | Part-level PCF — the second half of the hero promise | published 22.12.2026 — `part-level-pcf-what-buyers-ask` |
 | 3 | 7 | REACH SVHC candidate list — recurring, evergreen, easy to source | open |
 | 4 | 15 | PACT — uses the verified PACT conformant status and the catalog listing | open |
 
@@ -49,7 +49,7 @@ After these four, the writer picks from the remaining open topics.
 
 | # | Topic | Sources | Status |
 |---|---|---|---|
-| 13 | Part-level PCF: what a buyer means when they ask a subcontractor for a carbon footprint. | GHG Protocol Product Standard, ISO 14067 page | open — next (2nd of the first four) |
+| 13 | Part-level PCF: what a buyer means when they ask a subcontractor for a carbon footprint. | GHG Protocol Product Standard, ISO 14067 page | published 22.12.2026 — `part-level-pcf-what-buyers-ask` |
 | 14 | Primary data, secondary data and why every figure needs a confidence tier. Ties to "No number without a tier". | GHG Protocol, PACT Methodology | open |
 | 15 | PACT: how product footprints travel from supplier to customer. Uses the PACT conformant status in approved wording only ("PACT conformant"; customers can publish footprints to their buyers through our PACT conformant API — only what they choose to publish). | carbon-transparency.org, PACT Technical Specifications V3.0 | open — 4th of the first four |
 | 16 | Scope 3 category 1 from your customer's side: why they need your number. | GHG Protocol Scope 3 Standard | open |

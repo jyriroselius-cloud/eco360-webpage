@@ -31,5 +31,6 @@ Content may be quoted with attribution to ECO360 (eco360.ai).
 <!-- blog:start -->
 ## Blog
 - All articles: https://eco360.ai/blog (feed: https://eco360.ai/blog/feed.xml)
+- [Part-level PCF: what a buyer means when they ask a subcontractor for a carbon footprint](https://eco360.ai/blog/part-level-pcf-what-buyers-ask): What a product carbon footprint for one part covers, which boundary applies to a part you make, and what a buyer needs next to the number.
 - [What an IMDS request from an automotive customer actually asks for — and where suppliers lose time](https://eco360.ai/blog/imds-request-what-it-asks-for): A plain walk-through of an IMDS material data request: what the customer fixes, what you must supply, and the steps where the answer stalls.
 <!-- blog:end -->
