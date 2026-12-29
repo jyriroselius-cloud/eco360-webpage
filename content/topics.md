@@ -16,7 +16,7 @@ Source: vault `07 Marketing/eco360.ai blog - topic list (proposal).md`, approved
 |---|---|---|---|
 | 1 | 1 | IMDS request walk-through — speaks directly to the buyer named in the hero | published 21.12.2026 — `imds-request-what-it-asks-for` |
 | 2 | 13 | Part-level PCF — the second half of the hero promise | published 22.12.2026 — `part-level-pcf-what-buyers-ask` |
-| 3 | 7 | REACH SVHC candidate list — recurring, evergreen, easy to source | open |
+| 3 | 7 | REACH SVHC candidate list — recurring, evergreen, easy to source | draft branch `blog/2026-12-29-reach-svhc-candidate-list` |
 | 4 | 15 | PACT — uses the verified PACT conformant status and the catalog listing | open |
 
 After these four, the writer picks from the remaining open topics.
@@ -38,7 +38,7 @@ After these four, the writer picks from the remaining open topics.
 
 | # | Topic | Sources | Status |
 |---|---|---|---|
-| 7 | The REACH SVHC candidate list grows twice a year: what changes for a supplier each time. | ECHA candidate list page, REACH (EUR-Lex) — bare "REACH" allowed here with source | open — 3rd of the first four |
+| 7 | The REACH SVHC candidate list grows twice a year: what changes for a supplier each time. | ECHA candidate list page, REACH (EUR-Lex) — bare "REACH" allowed here with source | draft branch `blog/2026-12-29-reach-svhc-candidate-list` (3rd of the first four) |
 | 8 | SCIP notifications: when an article with an SVHC needs a database entry. | ECHA SCIP pages, Waste Framework Directive (EUR-Lex) | open |
 | 9 | RoHS exemptions expire: why suppliers need to track them part by part. | RoHS Directive (EUR-Lex), Commission exemption pages | open |
 | 10 | ⚠ The PFAS restriction proposal: what a component supplier should check now. | ECHA PFAS restriction pages | open |
