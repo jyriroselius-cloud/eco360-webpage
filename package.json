@@ -10,8 +10,8 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
-    "html-validate": "^11.21.1",
-    "marked": "18.4.2",
+    "html-validate": "^11.30.0",
+    "marked": "18.4.4",
     "vitest": "^4.1.12",
     "yaml": "2.9.1"
   }
